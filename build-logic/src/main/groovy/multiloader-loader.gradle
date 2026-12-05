@@ -1,8 +1,10 @@
 plugins {
-    id 'multiloader-common'
+    id 'multiloader-base'
 }
 
+// Resolve shared source directories from `common`.
 def commonProject = project(':common')
+def loaderProject = project
 def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
 
 def commonJavaDependencies = configurations.create('commonJavaDependencies') {
@@ -42,6 +44,7 @@ dependencies {
     add(commonClientJavaDependencies.name, project(path: ':common', configuration: 'commonClientJava'))
 }
 
+// Compile shared sources in the loader's Minecraft environment.
 tasks.named('compileJava', JavaCompile).configure {
     source(commonJava)
 }
@@ -61,4 +64,29 @@ tasks.named('sourcesJar', Jar).configure {
     from(commonProject.file('src/main/resources'))
     from(commonProject.file('src/client/resources'))
     from(commonProject.file('src/generated/resources'))
+}
+
+// Forward shared dependencies to the active loader.
+def bundledConfigurations = [
+        commonBundledApi           : 'api',
+        commonBundledImplementation: 'implementation'
+]
+
+def bundleCommonDependencies = { String jarJarConfiguration ->
+    bundledConfigurations.each { commonConfigurationName, loaderConfigurationName ->
+        commonProject.configurations.getByName(commonConfigurationName).dependencies.all { dependency ->
+            loaderProject.dependencies.add(loaderConfigurationName, dependency.copy())
+            loaderProject.dependencies.add(jarJarConfiguration, dependency.copy())
+        }
+    }
+}
+
+commonProject.pluginManager.withPlugin('multiloader-common') {
+    loaderProject.pluginManager.withPlugin('net.fabricmc.fabric-loom') {
+        bundleCommonDependencies('include')
+    }
+
+    loaderProject.pluginManager.withPlugin('net.neoforged.moddev') {
+        bundleCommonDependencies('jarJar')
+    }
 }

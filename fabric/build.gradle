@@ -83,8 +83,7 @@ tasks.named('javadoc', Javadoc).configure {
     classpath += sourceSets.client.compileClasspath
 }
 
-// Match the loader attribute used by compatible multiloader tooling.
-// See https://github.com/mcgradleconventions
+// Match the Fabric variant used by compatible multiloader tooling.
 def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
 
 ['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements',

@@ -122,8 +122,7 @@ tasks.named('runServer') {
     standardInput = System.in
 }
 
-// Match the loader attribute used by compatible multiloader tooling.
-// See https://github.com/mcgradleconventions
+// Match the NeoForge variant used by compatible multiloader tooling.
 def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
 
 ['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'].each { configurationName ->

@@ -2,43 +2,31 @@
 
 # multiloader
 
-A Gradle template for one Minecraft mod on **Fabric** and **NeoForge**, with shared loader-independent code.
+A Gradle template for one Minecraft mod targeting **Fabric** and **NeoForge**.
 
----
+## Start
 
-## Quick Start
+1. Install the JDK specified by `java_version` in `gradle.properties`.
+2. Open the project in IntelliJ IDEA as a Gradle project. Use the project Wrapper.
+3. Follow the [mod setup guide](DEVELOPMENT.md#1-create-a-mod).
+4. Run `./gradlew clean build` (`.\gradlew.bat clean build` on Windows).
+5. Test both loaders, including dedicated servers.
 
-| Step | Action                                                                                                                  |
-|------|-------------------------------------------------------------------------------------------------------------------------|
-| 1    | Install the JDK specified by `java_version` and import the Gradle project.                                              |
-| 2    | Match the repository, root project name, and README title; configure Mod ID and display name independently.             |
-| 3    | Rename Java packages, types, method prefixes, and resource identifiers; fix Mixin, entrypoint, and class-tweaker paths. |
-| 4    | [Build and test both loaders](DEVELOPMENT.md#build-and-test), including dedicated servers.                              |
+## Modules
 
-**Scope:** Change identities and their references only.
-Preserve artwork, examples, generated data, build configuration, and structure unless explicitly requested or required.
+| Module | Responsibility |
+|---|---|
+| `common` | Shared code, data definitions, and loader-neutral Java dependencies |
+| `fabric` | Fabric integration, client setup, and data generation |
+| `neoforge` | NeoForge integration, client setup, and data generation |
+| `build-logic` | Shared Gradle conventions, source routing, and dependency forwarding |
 
-See the [initialization checklist](DEVELOPMENT.md#create-a-mod) for exact naming and path rules.
-
-## Projects
-
-| Module        | Responsibility                                                 |
-|---------------|----------------------------------------------------------------|
-| `common`      | Shared main and separate client sources                        |
-| `fabric`      | Fabric integration and data generation                         |
-| `neoforge`    | NeoForge integration, configuration hooks, and data generation |
-| `build-logic` | Shared Gradle conventions                                      |
-
-See [Development](DEVELOPMENT.md) for setup, architecture, conventions, and testing.
-
-See [Releasing](RELEASING.md) for versioning and distribution.
+See [Development](DEVELOPMENT.md) for setup, source placement, dependencies, and test commands. See [Releasing](RELEASING.md) for versioning and release steps.
 
 ## Upstream
 
-Based on [Jaredlll08's MultiLoader Template](https://github.com/jaredlll08/MultiLoader-Template) and maintained independently.
-This is not an official Fabric, NeoForge, or upstream template project.
+Based on [Jaredlll08's MultiLoader Template](https://github.com/jaredlll08/MultiLoader-Template), maintained independently. This is not an official Fabric, NeoForge, or upstream template project.
 
 ## License
 
-The template uses [CC0 1.0 Universal](LICENSE).
-Derived mods may choose another license; update metadata and documentation accordingly.
+The template uses [CC0 1.0 Universal](LICENSE). Derived mods may choose another license; update their metadata and documentation.

@@ -3,13 +3,17 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
+dependencies {
+    // Declare shared bundled libraries here.
+}
+
 sourceSets {
     main {
         resources.srcDir('src/generated/resources')
     }
 
     client {
-        // Keep common main independent of shared client sources.
+        // Keep client sources out of `common` main.
         compileClasspath += main.output
         runtimeClasspath += main.output
     }
@@ -23,19 +27,18 @@ configurations {
 }
 
 neoForge {
-    // Use NeoForm for Minecraft access without loader-specific APIs.
+    // Use NeoForm without loader-specific APIs.
     neoFormVersion = project.neoforge_neoform_version
 
-    // Provide vanilla dependencies to the separate client source set.
+    // Add vanilla dependencies to the client source set.
     addModdingDependenciesTo sourceSets.client
-
     validateAccessTransformers = true
 
-    // Apply the shared Access Transformer during common compilation.
+    // Apply the shared Access Transformer to `common`.
     accessTransformers.from(file('src/main/resources/META-INF/accesstransformer.cfg'))
 }
 
-// Export shared sources for loader compilation; keep common independently compilable.
+// Export shared sources; keep `common` independently compilable.
 def commonJava = configurations.create('commonJava') {
     canBeDeclared = false
     canBeResolved = false
@@ -51,13 +54,12 @@ def commonClientJava = configurations.create('commonClientJava') {
 artifacts.add(commonJava.name, file('src/main/java'))
 artifacts.add(commonClientJava.name, file('src/client/java'))
 
-// Verify client sources during build without adding them to common main.
+// Verify client sources without adding them to `common` main.
 tasks.named('build').configure {
     dependsOn(tasks.named('clientClasses'))
 }
 
-// Match the loader attribute used by compatible multiloader tooling.
-// See https://github.com/mcgradleconventions
+// Match the Common variant during project dependency resolution.
 def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
 
 ['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'].each { configurationName ->
