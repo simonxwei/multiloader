@@ -1,5 +1,5 @@
 plugins {
-    id 'multiloader-base'
+    id 'conventions-module'
 }
 
 // Resolve shared source directories from `common`.
@@ -81,7 +81,7 @@ def bundleCommonDependencies = { String jarJarConfiguration ->
     }
 }
 
-commonProject.pluginManager.withPlugin('multiloader-common') {
+commonProject.pluginManager.withPlugin('conventions-common') {
     loaderProject.pluginManager.withPlugin('net.fabricmc.fabric-loom') {
         bundleCommonDependencies('include')
     }

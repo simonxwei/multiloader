@@ -23,7 +23,7 @@ plugins {
 // Keep this name aligned with the repository and README heading when deriving a project.
 rootProject.name = 'multiloader'
 
-includeBuild('build-logic')
+includeBuild('conventions')
 include('common')
 include('fabric')
 include('neoforge')
