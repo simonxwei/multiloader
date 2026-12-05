@@ -2,31 +2,36 @@
 
 # multiloader
 
-A Gradle template for one Minecraft mod targeting **Fabric** and **NeoForge**.
+A Gradle template for developing one Minecraft mod for **Fabric** and **NeoForge**.
+
+- [DEVELOPMENT](DEVELOPMENT.md) — Mod setup, source layout, dependencies, build, and testing.
+- [RELEASING](RELEASING.md) — Versioning, verification, and publishing.
+
+---
 
 ## Start
 
 1. Install the JDK specified by `java_version` in `gradle.properties`.
-2. Open the project in IntelliJ IDEA as a Gradle project. Use the project Wrapper.
+2. Open the repository in IntelliJ IDEA as a Gradle project and use the project Wrapper.
 3. Follow the [mod setup guide](DEVELOPMENT.md#1-create-a-mod).
 4. Run `./gradlew clean build` (`.\gradlew.bat clean build` on Windows).
 5. Test both loaders, including dedicated servers.
 
 ## Modules
 
-| Module | Responsibility |
-|---|---|
-| `common` | Shared code, data definitions, and loader-neutral Java dependencies |
-| `fabric` | Fabric integration, client setup, and data generation |
-| `neoforge` | NeoForge integration, client setup, and data generation |
+| Module        | Responsibility                                                       |
+|---------------|----------------------------------------------------------------------|
+| `common`      | Shared code, data definitions, and loader-neutral Java dependencies  |
+| `fabric`      | Fabric integration, client setup, and data generation                |
+| `neoforge`    | NeoForge integration, client setup, and data generation              |
 | `build-logic` | Shared Gradle conventions, source routing, and dependency forwarding |
-
-See [Development](DEVELOPMENT.md) for setup, source placement, dependencies, and test commands. See [Releasing](RELEASING.md) for versioning and release steps.
 
 ## Upstream
 
-Based on [Jaredlll08's MultiLoader Template](https://github.com/jaredlll08/MultiLoader-Template), maintained independently. This is not an official Fabric, NeoForge, or upstream template project.
+Based on [Jaredlll08's MultiLoader Template](https://github.com/jaredlll08/MultiLoader-Template), maintained independently.
+This is not an official Fabric, NeoForge, or upstream template project.
 
 ## License
 
-The template uses [CC0 1.0 Universal](LICENSE). Derived mods may choose another license; update their metadata and documentation.
+The template uses [CC0 1.0 Universal](LICENSE).
+Derived mods may choose another license; update their metadata and documentation.

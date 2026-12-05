@@ -1,45 +1,126 @@
 # Release Guide
 
-The template repository and each derived mod use independent version sequences.
+Use this guide to prepare, verify, and publish the `multiloader` template repository or a Mod created from it.
 
-## 1. Prepare
+- [README](README.md) — Project overview, modules, and quick start.
+- [DEVELOPMENT](DEVELOPMENT.md) — Mod setup, source layout, dependencies, build, and testing.
 
-1. Select a tested commit on the target Minecraft branch.
-2. Update `mod_version`, metadata, and release notes for a derived mod.
-3. Use the template tag format `mc<minecraft_version>-<project_version>`, e.g. `mc26.3-0.1.0`.
-4. Use the mod's own `mod_version` for its JARs; do not use the template repository version.
+---
 
-Follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Never reuse a published tag.
+## 1. Release Targets
 
-## 2. Verify
+Choose the release target before changing versions.
 
-- [ ] Run the full build and access validation.
-- [ ] Test Fabric and NeoForge clients and dedicated servers.
-- [ ] Regenerate and inspect affected data.
-- [ ] Inspect both JARs: metadata, license, version, and embedded libraries.
-- [ ] Record checks and known limitations.
+| Target                 | What is published                     | Version source                       |
+|------------------------|---------------------------------------|--------------------------------------|
+| `multiloader` template | Repository snapshot and release notes | Template Git tag                     |
+| Derived Mod            | Fabric and NeoForge Mod JARs          | `mod_version` in `gradle.properties` |
 
-A successful build does not replace runtime testing.
+The template release version and the starter Mod's `mod_version` are independent.
+Change `mod_version` only when intentionally updating the starter Mod version or releasing a derived Mod.
 
-## 3. Publish
+## 2. Versioning
 
-1. Push the verified commit and create a tag at that commit.
-2. Draft a GitHub Release with the matching Minecraft version and project/mod version.
-3. Attach the Fabric and NeoForge release JARs for derived mods.
-4. Verify the tag, commit, compatibility, release notes, and attachments before publishing.
-5. Publish to Modrinth or CurseForge separately unless automated.
+### Template repository
 
-Release JAR names follow:
+Use this tag format:
+
+```text
+mc<minecraft_version>-<template_version>
+```
+
+Example: `mc26.1-0.1.0`.
+
+`template_version` is the version of the repository release.
+It is a Git tag value, not a Gradle property.
+
+### Derived Mod
+
+Set `mod_version` in `gradle.properties`.
+The JAR version also includes the Minecraft version:
 
 ```text
 <mod_id>-fabric-<mod_version>+mc<minecraft_version>.jar
 <mod_id>-neoforge-<mod_version>+mc<minecraft_version>.jar
 ```
 
-Check the actual files under each module's `build/libs/`. Do not distribute development, sources, or Javadoc JARs as mod binaries.
+Use the derived Mod repository's own tag convention.
+Do not use the template release version as the Mod version.
 
-## 4. Maintain Branches
+Follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Never reuse a published tag or Mod version.
 
-- Backport with reviewed merges or cherry-picks; test each Minecraft branch.
+## 3. Prepare
+
+1. Select a tested commit on the target Minecraft branch.
+2. For a derived Mod, update `mod_version`, metadata, URLs, and release notes.
+3. Confirm the supported Minecraft, Fabric Loader, Fabric API, and NeoForge versions.
+4. Review generated resources and the final changes with `git diff`.
+5. Confirm the license and distribution permissions for bundled dependencies and assets.
+
+## 4. Verify
+
+Run the checks from the repository root:
+
+```shell
+./gradlew clean build --warning-mode all
+./gradlew :fabric:validateAccessWidener
+./gradlew :fabric:runDatagen
+./gradlew :neoforge:runData
+```
+
+Then:
+
+- [ ] Test Fabric and NeoForge clients.
+- [ ] Test Fabric and NeoForge dedicated servers.
+- [ ] Inspect generated data and confirm it is up to date.
+- [ ] Inspect both JARs under `fabric/build/libs/` and `neoforge/build/libs/`.
+- [ ] Check metadata, version, license, and embedded libraries.
+- [ ] Keep only the intended release JARs for distribution; do not distribute development, sources, or Javadoc JARs as Mod binaries.
+- [ ] Record known limitations and the checks performed.
+
+A successful build does not replace runtime testing.
+The included GitHub Actions workflow validates and builds the project and uploads CI artifacts;
+it does not create a GitHub Release or publish to Modrinth or CurseForge.
+
+## 5. Publish
+
+### Template repository
+
+1. Push the verified commit.
+2. Create and push a tag. For example:
+
+   ```shell
+   git tag -a mc26.3-0.1.0 -m "mc26.3-0.1.0"
+   git push origin mc26.3-0.1.0
+   ```
+
+   Replace the Minecraft and template versions with the release values.
+3. Create a GitHub Release for that tag and add concise release notes.
+4. Verify the tag points to the intended commit before publishing.
+
+GitHub provides source archives for the tagged commit.
+No Mod JAR attachment is required for a template release unless you intentionally distribute the starter Mod binary.
+
+### Derived Mod
+
+1. Push the verified commit and create a release tag using the derived repository's convention:
+
+   ```shell
+   git tag -a <tag> -m "<tag>"
+   git push origin <tag>
+   ```
+
+2. Create a GitHub Release with the Mod version, Minecraft version, supported loaders, and release notes.
+3. Attach the Fabric and NeoForge release JARs.
+4. Publish to Modrinth or CurseForge separately unless a release workflow has been configured.
+5. Verify the published files and project metadata.
+
+Check the actual filenames under each module's `build/libs/` before uploading.
+
+## 6. Maintain Branches
+
+- Keep Minecraft-version branches aligned with their target game and loader versions.
+- Backport with reviewed merges or cherry-picks; test each target branch.
 - Do not rewrite released history or force-push shared branches.
-- For immutable GitHub Releases, attach all assets before publishing.
+- Never move or reuse a published tag.
+- For an immutable GitHub Release, verify all notes and assets before publishing.
