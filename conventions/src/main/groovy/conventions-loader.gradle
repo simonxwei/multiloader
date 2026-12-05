@@ -72,17 +72,19 @@ def bundledConfigurations = [
         commonBundledImplementation: 'implementation'
 ]
 
-def bundleCommonDependencies = { String jarJarConfiguration ->
+def bundleCommonDependencies = { String bundleConfigurationName ->
     bundledConfigurations.each { commonConfigurationName, loaderConfigurationName ->
         commonProject.configurations.getByName(commonConfigurationName).dependencies.all { dependency ->
+            // Preserve dependency constraints and exclusions when forwarding.
             loaderProject.dependencies.add(loaderConfigurationName, dependency.copy())
-            loaderProject.dependencies.add(jarJarConfiguration, dependency.copy())
+            loaderProject.dependencies.add(bundleConfigurationName, dependency.copy())
         }
     }
 }
 
 commonProject.pluginManager.withPlugin('conventions-common') {
     loaderProject.pluginManager.withPlugin('net.fabricmc.fabric-loom') {
+        // Loom's include configuration does not include transitive dependencies.
         bundleCommonDependencies('include')
     }
 

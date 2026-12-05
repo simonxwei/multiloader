@@ -7,6 +7,8 @@ plugins {
 group = mod_group_id
 version = "${mod_version}+mc${minecraft_version}"
 
+def localMavenRepository = System.getenv('local_maven_url') ?: rootProject.file('repo')
+
 base {
     archivesName = "${mod_id}-${project.name}"
 }
@@ -26,6 +28,11 @@ repositories {
     }
 
     mavenCentral()
+
+    maven {
+        name = 'localMaven'
+        url = uri(localMavenRepository)
+    }
 }
 
 java {
@@ -109,7 +116,7 @@ publishing {
         // Publish to repo/ unless local_maven_url overrides it.
         maven {
             name = 'local'
-            url = uri(System.getenv('local_maven_url') ?: rootProject.file('repo'))
+            url = uri(localMavenRepository)
         }
 
         // Add remote publication repositories here.
