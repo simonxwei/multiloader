@@ -38,8 +38,10 @@ Then:
 The JAR name uses `mod_id` and the Gradle subproject name, not the repository name.
 The version uses `mod_version` and `minecraft_version`.
 
-For a reusable template, keep `${mod_id}`, `${mod_package}`, `${mod_icon}`, and `${mod_banner}` expansion.
-For a derived mod, use literal values for Mixin packages, entrypoint class names, and class-tweaker paths where required; keep metadata value expansion.
+Keep the `${...}` placeholders in metadata and Mixin resource templates;
+Gradle expands their contents during resource processing. Update the corresponding `mod_*` properties instead of replacing placeholders with literal values.
+Rename Java classes and resource files that contain `template` (including Mixin configs and the class-tweaker file), 
+then keep their metadata and build-file references in sync.
 
 ### Rename checklist
 

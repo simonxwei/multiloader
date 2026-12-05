@@ -21,6 +21,8 @@ Change `mod_version` only when intentionally updating the starter Mod version or
 
 ## 2. Versioning
 
+Use [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for both template and Mod versions. Never reuse a published tag or version.
+
 ### Template repository
 
 Use this tag format:
@@ -47,13 +49,11 @@ The JAR version also includes the Minecraft version:
 Use the derived Mod repository's own tag convention.
 Do not use the template release version as the Mod version.
 
-Follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Never reuse a published tag or Mod version.
-
 ## 3. Prepare
 
 1. Select a tested commit on the target Minecraft branch.
 2. For a derived Mod, update `mod_version`, metadata, URLs, and release notes.
-3. Confirm the supported Minecraft, Fabric Loader, Fabric API, and NeoForge versions.
+3. Confirm the supported Minecraft, Java, Fabric Loader, Fabric API, and NeoForge versions.
 4. Review generated resources and the final changes with `git diff`.
 5. Confirm the license and distribution permissions for bundled dependencies and assets.
 
@@ -83,6 +83,8 @@ The included GitHub Actions workflow validates and builds the project and upload
 it does not create a GitHub Release or publish to Modrinth or CurseForge.
 
 ## 5. Publish
+
+Review release notes and assets before publishing. Treat published tags and release binaries as immutable.
 
 ### Template repository
 
@@ -123,4 +125,3 @@ Check the actual filenames under each module's `build/libs/` before uploading.
 - Backport with reviewed merges or cherry-picks; test each target branch.
 - Do not rewrite released history or force-push shared branches.
 - Never move or reuse a published tag.
-- For an immutable GitHub Release, verify all notes and assets before publishing.
