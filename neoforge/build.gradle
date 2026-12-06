@@ -5,10 +5,6 @@ plugins {
 
 sourceSets.main.resources {
     srcDir('src/generated/resources')
-
-    // Exclude development-only assets from packaged resources.
-    exclude('**/*.bbmodel')
-    exclude('**/.cache/**')
 }
 
 // Keep development-only dependencies out of published metadata.
@@ -120,27 +116,4 @@ tasks.named('javadoc', Javadoc).configure {
 // Forward stdin to the dedicated server without enabling JLine.
 tasks.named('runServer') {
     standardInput = System.in
-}
-
-// Match the NeoForge variant used by compatible multiloader tooling.
-def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
-
-['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'].each { configurationName ->
-    configurations.named(configurationName) {
-        attributes {
-            attribute(loaderAttribute, 'neoforge')
-        }
-    }
-}
-
-sourceSets.configureEach { sourceSet ->
-    [sourceSet.compileClasspathConfigurationName,
-     sourceSet.runtimeClasspathConfigurationName,
-     sourceSet.getTaskName(null, 'jarJar')].each { configurationName ->
-        configurations.named(configurationName) {
-            attributes {
-                attribute(loaderAttribute, 'neoforge')
-            }
-        }
-    }
 }

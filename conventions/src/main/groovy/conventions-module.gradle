@@ -13,32 +13,27 @@ base {
     archivesName = "${mod_id}-${project.name}"
 }
 
-repositories {
-    exclusiveContent {
-        forRepository {
-            maven {
-                name = 'Fabric'
-                url = uri('https://maven.fabricmc.net/')
-            }
-        }
+def fabricRepository = repositories.maven {
+    name = 'Fabric'
+    url = uri('https://maven.fabricmc.net/')
+}
 
-        filter {
-            includeGroupAndSubgroups('net.fabricmc')
-        }
+repositories.exclusiveContent {
+    forRepositories(fabricRepository)
+    filter {
+        includeGroupAndSubgroups('net.fabricmc')
     }
+}
 
-    mavenCentral()
+repositories.mavenCentral()
 
-    maven {
-        name = 'localMaven'
-        url = uri(localMavenRepository)
-    }
+repositories.maven {
+    name = 'localMaven'
+    url = uri(localMavenRepository)
 }
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
-    sourceCompatibility = JavaVersion.toVersion(java_version)
-    targetCompatibility = JavaVersion.toVersion(java_version)
 
     withSourcesJar()
     withJavadocJar()
@@ -106,7 +101,7 @@ tasks.named('jar', Jar).configure {
 // Publish Common and both loader artifacts.
 publishing {
     publications {
-        register('mavenJava', MavenPublication) {
+        mavenJava(MavenPublication) {
             artifactId = base.archivesName.get()
             from components.java
         }

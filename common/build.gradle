@@ -58,24 +58,3 @@ artifacts.add(commonClientJava.name, file('src/client/java'))
 tasks.named('build').configure {
     dependsOn(tasks.named('clientClasses'))
 }
-
-// Match the Common variant during project dependency resolution.
-def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
-
-['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'].each { configurationName ->
-    configurations.named(configurationName) {
-        attributes {
-            attribute(loaderAttribute, 'common')
-        }
-    }
-}
-
-sourceSets.configureEach { sourceSet ->
-    [sourceSet.compileClasspathConfigurationName, sourceSet.runtimeClasspathConfigurationName].each { configurationName ->
-        configurations.named(configurationName) {
-            attributes {
-                attribute(loaderAttribute, 'common')
-            }
-        }
-    }
-}

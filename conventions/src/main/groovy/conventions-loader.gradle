@@ -1,11 +1,11 @@
 plugins {
     id 'conventions-module'
+    id 'conventions-variants'
 }
 
 // Resolve shared source directories from `common`.
 def commonProject = project(':common')
 def loaderProject = project
-def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
 
 def commonJavaDependencies = configurations.create('commonJavaDependencies') {
     canBeDeclared = true
@@ -36,7 +36,7 @@ def commonClientJava = configurations.create('commonClientJava') {
 dependencies {
     compileOnly(project(path: ':common')) {
         attributes {
-            attribute(loaderAttribute, 'common')
+            attribute(Attribute.of('io.github.mcgradleconventions.loader', String), 'common')
         }
     }
 
@@ -74,21 +74,32 @@ def bundledConfigurations = [
 
 def bundleCommonDependencies = { String bundleConfigurationName ->
     bundledConfigurations.each { commonConfigurationName, loaderConfigurationName ->
-        commonProject.configurations.getByName(commonConfigurationName).dependencies.all { dependency ->
-            // Preserve dependency constraints and exclusions when forwarding.
-            loaderProject.dependencies.add(loaderConfigurationName, dependency.copy())
-            loaderProject.dependencies.add(bundleConfigurationName, dependency.copy())
+        commonProject.configurations.named(commonConfigurationName).configure { commonConfiguration ->
+            commonConfiguration.dependencies.configureEach { dependency ->
+                // Copy each dependency so both loader configurations retain its metadata.
+                loaderProject.dependencies.add(loaderConfigurationName, dependency.copy())
+                loaderProject.dependencies.add(bundleConfigurationName, dependency.copy())
+            }
         }
     }
 }
 
-commonProject.pluginManager.withPlugin('conventions-common') {
-    loaderProject.pluginManager.withPlugin('net.fabricmc.fabric-loom') {
-        // Loom's include configuration does not include transitive dependencies.
-        bundleCommonDependencies('include')
+def configureLoader = { String bundleConfigurationName ->
+    loaderProject.sourceSets.main.resources {
+        // Exclude development-only assets from packaged resources.
+        exclude('**/*.bbmodel')
+        exclude('**/.cache/**')
     }
 
-    loaderProject.pluginManager.withPlugin('net.neoforged.moddev') {
-        bundleCommonDependencies('jarJar')
+    commonProject.pluginManager.withPlugin('conventions-common') {
+        bundleCommonDependencies(bundleConfigurationName)
     }
+}
+
+loaderProject.pluginManager.withPlugin('net.fabricmc.fabric-loom') {
+    configureLoader('include')
+}
+
+loaderProject.pluginManager.withPlugin('net.neoforged.moddev') {
+    configureLoader('jarJar')
 }

@@ -28,12 +28,6 @@ fabricApi {
     }
 }
 
-sourceSets.main.resources {
-    // Exclude development-only assets from packaged resources.
-    exclude('**/*.bbmodel')
-    exclude('**/.cache/**')
-}
-
 dependencies {
     // Expose shared client output to IDE resolution; compile sources below.
     clientCompileOnly this.project(':common').sourceSets.client.output
@@ -81,26 +75,4 @@ tasks.named('processClientResources', ProcessResources).configure {
 tasks.named('javadoc', Javadoc).configure {
     source(configurations.commonClientJava)
     classpath += sourceSets.client.compileClasspath
-}
-
-// Match the Fabric variant used by compatible multiloader tooling.
-def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
-
-['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements',
- 'includeInternal', 'modCompileClasspath'].each { configurationName ->
-    configurations.named(configurationName) {
-        attributes {
-            attribute(loaderAttribute, 'fabric')
-        }
-    }
-}
-
-sourceSets.configureEach { sourceSet ->
-    [sourceSet.compileClasspathConfigurationName, sourceSet.runtimeClasspathConfigurationName].each { configurationName ->
-        configurations.named(configurationName) {
-            attributes {
-                attribute(loaderAttribute, 'fabric')
-            }
-        }
-    }
 }

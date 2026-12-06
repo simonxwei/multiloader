@@ -1,5 +1,6 @@
 plugins {
     id 'conventions-module'
+    id 'conventions-variants'
 }
 
 def commonBundledApi = configurations.create('commonBundledApi') {
@@ -16,3 +17,12 @@ def commonBundledImplementation = configurations.create('commonBundledImplementa
 
 configurations.api.extendsFrom(commonBundledApi)
 configurations.implementation.extendsFrom(commonBundledImplementation)
+
+// Match Fabric's non-transitive include behavior on both loaders.
+[commonBundledApi, commonBundledImplementation].each { configuration ->
+    configuration.dependencies.configureEach { dependency ->
+        if (dependency instanceof ModuleDependency) {
+            dependency.transitive = false
+        }
+    }
+}
