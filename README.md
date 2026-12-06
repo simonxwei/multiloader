@@ -28,7 +28,7 @@ A Gradle template for developing one Minecraft mod for **Fabric** and **NeoForge
 
 `conventions` is a Gradle included build, not a mod runtime module.
 
-The repository and Gradle root project are named `multiloader`.
+The repository, Gradle root project, and README heading identify the template project as `multiloader`.
 The starter Mod ID is `template`, with the display name `Template`; these identities are intentionally separate.
 
 ## Upstream
@@ -38,5 +38,6 @@ This is not an official Fabric, NeoForge, or upstream template project.
 
 ## License
 
-The template uses [CC0 1.0 Universal](LICENSE).
-Derived mods may choose another license; update their metadata and documentation.
+The template's original content is dedicated under [CC0 1.0 Universal](LICENSE).
+Derived projects may license their own contributions separately;
+preserve the terms and notices that apply to inherited and third-party content.

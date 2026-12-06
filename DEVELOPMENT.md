@@ -11,8 +11,11 @@ Use this guide to configure the starter Mod, organize code, manage dependencies,
 
 ### Repository and Mod identity
 
-The GitHub repository and Gradle root project are named `multiloader`.
+The GitHub repository, Gradle root project, and README heading are named `multiloader`.
 The starter Mod has a separate identity: `template` (`mod_id`) and `Template` (`mod_name`).
+
+When adopting the template, rename the repository, `rootProject.name` in `settings.gradle`,
+and the README heading together. Keep these project names separate from `mod_id` and `mod_name`.
 
 | Property       | Purpose                         | Starter value                  |
 |----------------|---------------------------------|--------------------------------|
@@ -42,6 +45,7 @@ Rename resource files that contain `template` (including Mixin configs and the c
 
 ### Rename checklist
 
+- [ ] Rename the repository, `rootProject.name`, and README heading together if the project name changes.
 - [ ] Update `mod_id`, `mod_name`, `mod_package`, and `mod_group_id`.
 - [ ] Rename Java packages, classes, resources, and service descriptors.
 - [ ] Update metadata, URLs, icons, and license information.
@@ -65,6 +69,26 @@ Rules:
 - Use `TemplateServices` for platform implementations called from Common.
 - Common sources are compiled into each loader output. The `common` project is a compile and validation module, not an installed runtime Mod; it also compiles shared code against NeoForm.
 - Fabric compiles shared client sources into its `client` source set. NeoForge compiles them into `main`; guard client initialization by distribution.
+
+### Platform Services
+
+- Common calls `TemplateServices.PLATFORM` through `TemplatePlatformHelper`.
+- Fabric and NeoForge provide the implementations and register them through `META-INF/services/<interface-name>`.
+- Add every new interface method to both loader implementations.
+- Keep loader API imports inside loader modules. Platform Services do not replace client/server source isolation.
+
+### Mixin Configuration
+
+| Scope                | Configuration                                                          | Location                                                      |
+|----------------------|------------------------------------------------------------------------|---------------------------------------------------------------|
+| Common main          | `${mod_id}.mixins.json`                                                | `common/src/main/resources/`                                  |
+| Common client        | `${mod_id}.client.mixins.json`                                         | `common/src/client/resources/`                                |
+| Fabric main / client | `${mod_id}.fabric.mixins.json` / `${mod_id}.fabric.client.mixins.json` | `fabric/src/main/resources/` / `fabric/src/client/resources/` |
+| NeoForge             | `${mod_id}.neoforge.mixins.json`                                       | `neoforge/src/main/resources/`                                |
+
+Keep Common injections in Common configurations and loader-specific injections in their loader configurations.
+The NeoForge configuration separates main and client injections with its `mixins` and `client` arrays.
+Keep all configuration references synchronized with the loader metadata.
 
 ## 3. Add Shared Content and Data
 
@@ -123,12 +147,35 @@ dependencies {
 
 The NeoForge dependency file is intentionally empty until a NeoForge-only dependency is needed.
 
+### Local development Mod dependencies
+
+Use these configurations for optional Mods that should be available in local game runs but must not be bundled or exposed as published dependencies.
+
+| Purpose                         | Fabric            | NeoForge       |
+|---------------------------------|-------------------|----------------|
+| Compile against a Mod API       | `modCompileOnly`  | `compileOnly`  |
+| Load the full Mod in local runs | `modLocalRuntime` | `localRuntime` |
+
+- Declare these dependencies in the corresponding loader dependency file, never in the Common file.
+- Use the compile-only configuration only when source code references the Mod API.
+- `modLocalRuntime` is provided by Fabric Loom. NeoForge's `localRuntime` is added to the run classpath by the existing `runtimeClasspath` relationship.
+- These configurations do not embed the Mod in your JAR or declare it as an optional dependency in loader metadata. Add the appropriate metadata separately when the Mod is optional for end users, and guard optional API access.
+- Use `commonBundledImplementation` or `commonBundledApi` for shared Java libraries that must be bundled; do not use local-runtime configurations for that purpose.
+
 ### Build dependencies and repositories
 
 - Keep Gradle plugin declarations in the root `build.gradle` or `settings.gradle`.
 - Keep shared build-time dependencies, such as Mixin compile and annotation-processing dependencies, in `conventions/src/main/groovy/conventions-module.gradle`.
 - Add repositories for dependencies shared by all projects in `conventions-module.gradle`.
 - Add a repository used by only one loader in that loader's `build.gradle`.
+
+### Local Maven artifacts
+
+- The default local repository is `<project-root>/repo/`.
+- `local_maven_url` is an environment variable that overrides this directory; it is not a `gradle.properties` entry.
+- To consume an artifact from a separate project, configure that project's publication repository to the same directory and run `publish` there. Use the same absolute `local_maven_url` in both projects when applying the override.
+- Declare the published coordinate in the appropriate dependency file, then reload Gradle.
+- `publishToMavenLocal` writes to `~/.m2/repository`; this template does not add `mavenLocal()` to dependency resolution by default.
 
 ## 5. Gradle Files
 
@@ -150,6 +197,7 @@ The NeoForge dependency file is intentionally empty until a NeoForge-only depend
 | `common/build.gradle`                                         | Changing NeoForm validation or Common-specific setup                                           |
 | `fabric/build.gradle`                                         | Changing Fabric runs, datagen, metadata, or platform setup                                     |
 | `neoforge/build.gradle`                                       | Changing NeoForge runs, datagen, metadata, or platform setup                                   |
+| `.github/workflows/build.yml`                                 | Changing CI validation, builds, publication checks, or artifact uploads                        |
 
 Keep the variant attributes configured by `conventions-variants.gradle` and `conventions-common.gradle`.
 The Common outgoing source and client-class variants use distinct `common-output` values; do not remove or duplicate these attributes.
@@ -169,7 +217,9 @@ On Windows, replace `./gradlew` with `.\gradlew.bat`.
 | Fabric client / server    | `./gradlew :fabric:runClient` / `./gradlew :fabric:runServer`     |
 | NeoForge client / server  | `./gradlew :neoforge:runClient` / `./gradlew :neoforge:runServer` |
 | Fabric / NeoForge datagen | `./gradlew :fabric:runDatagen` / `./gradlew :neoforge:runData`    |
+| NeoForge GameTestServer    | `./gradlew :neoforge:runGameTestServer`                           |
 
+Run GameTestServer after registering at least one NeoForge GameTest; it runs the tests and exits.It is not a normal dedicated-server run.
 Run clients and dedicated servers one at a time.
 Confirm startup and clean shutdown; single-player does not replace a dedicated-server test.
 

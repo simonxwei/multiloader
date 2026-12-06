@@ -18,7 +18,7 @@ SourceSet mainSourceSet = sourceSetContainer.named(SourceSet.MAIN_SOURCE_SET_NAM
 
 mainSourceSet.resources.srcDir('src/generated/resources')
 
-// Keep development-only dependencies out of published metadata.
+// Add localRuntime dependencies to development runs without exposing them to dependents.
 configurations {
     runtimeClasspath.extendsFrom localRuntime
 }

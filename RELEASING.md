@@ -81,7 +81,8 @@ Then:
 
 A successful build does not replace runtime testing.
 
-The included GitHub Actions workflow validates and builds the project, verifies Maven publication to Maven Local, and uploads CI artifacts.
+The included GitHub Actions workflow validates the Gradle Wrapper, validates and builds the project,
+verifies Maven publication to Maven Local, and uploads CI artifacts.
 It does not create a GitHub Release or publish to Modrinth or CurseForge.
 
 ## 5. Publish
