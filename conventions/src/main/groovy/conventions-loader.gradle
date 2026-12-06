@@ -3,7 +3,7 @@ plugins {
     id 'conventions-variants'
 }
 
-// Resolve shared source directories from `common`.
+// Keep Common-to-loader integration here; loader build scripts should remain platform-specific.
 def commonProject = project(':common')
 def loaderProject = project
 
@@ -87,11 +87,13 @@ def addCommonClientClasses = { String targetConfigurationName ->
 }
 
 // Forward shared dependencies to the active loader.
+// This is the remaining cross-project configuration bridge.
 def bundledConfigurations = [
         commonBundledApi           : 'api',
         commonBundledImplementation: 'implementation'
 ]
 
+// Mirror Common declarations into loader configurations for compilation, publication and packaging.
 def bundleCommonDependencies = { String bundleConfigurationName ->
     bundledConfigurations.each { commonConfigurationName, loaderConfigurationName ->
         commonProject.configurations.named(commonConfigurationName).configure { Configuration commonConfiguration ->
@@ -105,6 +107,7 @@ def bundleCommonDependencies = { String bundleConfigurationName ->
 }
 
 def configureLoader = { String bundleConfigurationName ->
+    // Wait for Common's convention plugin to create the configurations consumed below.
     commonProject.pluginManager.withPlugin('conventions-common') {
         String clientConfigurationName = bundleConfigurationName == 'include' ? 'clientCompileOnly' : 'compileOnly'
         addCommonClientClasses(clientConfigurationName)

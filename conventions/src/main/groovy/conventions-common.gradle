@@ -47,7 +47,7 @@ configurations.named('implementation').configure { Configuration implementationC
     implementationConfiguration.extendsFrom(commonBundledImplementation)
 }
 
-// Match Fabric's non-transitive include behavior on both loaders.
+// Bundle direct dependencies only; declare required runtime libraries explicitly.
 [commonBundledApi, commonBundledImplementation].each { Configuration configuration ->
     configuration.dependencies.configureEach { dependency ->
         if (dependency instanceof ModuleDependency) {
@@ -57,7 +57,7 @@ configurations.named('implementation').configure { Configuration implementationC
 }
 
 // Expose Common sources and compiled client output to the loader projects.
-// Distinct attributes keep these consumable configurations uniquely identifiable.
+// Each consumable output needs a distinct attribute value for Gradle variant uniqueness.
 def commonOutputAttribute = Attribute.of('io.github.mcgradleconventions.common-output', String)
 
 def commonJava = configurations.create('commonJava') {
@@ -87,7 +87,7 @@ def commonClientClasses = configurations.create('commonClientClasses') {
 artifacts.add(commonJava.name, file('src/main/java'))
 artifacts.add(commonClientJava.name, file('src/client/java'))
 
-// Package compiled client output as a consumable project artifact.
+// Use a task-produced JAR because the outgoing artifact must be file-backed.
 def commonClientClassesJar = tasks.register('commonClientClassesJar', Jar) { Jar jarTask ->
     jarTask.archiveClassifier.set('client-classes')
     jarTask.destinationDirectory.set(
