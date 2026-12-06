@@ -213,13 +213,14 @@ On Windows, replace `./gradlew` with `.\gradlew.bat`.
 | Check                     | Command                                                           |
 |---------------------------|-------------------------------------------------------------------|
 | Full build                | `./gradlew clean build --warning-mode all`                        |
-| Access validation         | `./gradlew :fabric:validateAccessWidener`                         |
+| Class Tweaker validation  | `./gradlew :fabric:validateAccessWidener`                         |
 | Fabric client / server    | `./gradlew :fabric:runClient` / `./gradlew :fabric:runServer`     |
 | NeoForge client / server  | `./gradlew :neoforge:runClient` / `./gradlew :neoforge:runServer` |
 | Fabric / NeoForge datagen | `./gradlew :fabric:runDatagen` / `./gradlew :neoforge:runData`    |
 | NeoForge GameTestServer    | `./gradlew :neoforge:runGameTestServer`                           |
 
-Run GameTestServer after registering at least one NeoForge GameTest; it runs the tests and exits.It is not a normal dedicated-server run.
+Run GameTestServer after registering at least one NeoForge GameTest; it runs the tests and exits.
+It is not a normal dedicated-server run.
 Run clients and dedicated servers one at a time.
 Confirm startup and clean shutdown; single-player does not replace a dedicated-server test.
 
