@@ -1,6 +1,6 @@
-# Release Guide
+# RELEASING
 
-Use this guide to prepare, verify, and publish the `multiloader` template repository or a Mod created from it.
+Use this guide to version, verify, and publish the `multiloader` template repository or a Mod created from it.
 
 - [README](README.md) — Project overview, modules, and quick start.
 - [DEVELOPMENT](DEVELOPMENT.md) — Mod setup, source layout, dependencies, build, and testing.
@@ -21,7 +21,8 @@ Change `mod_version` only when intentionally updating the starter Mod version or
 
 ## 2. Versioning
 
-Use [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for both template and Mod versions. Never reuse a published tag or version.
+Use [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for both template and Mod versions.
+Never reuse a published tag or version.
 
 ### Template repository
 
@@ -55,7 +56,7 @@ Do not use the template release version as the Mod version.
 2. For a derived Mod, update `mod_version`, metadata, URLs, and release notes.
 3. Confirm the supported Minecraft, Java, Fabric Loader, Fabric API, and NeoForge versions.
 4. Review generated resources and the final changes with `git diff`.
-5. Confirm the license and distribution permissions for bundled dependencies and assets.
+5. Review licenses and distribution permissions for dependencies declared in `gradle/dependencies/` and for bundled assets.
 
 ## 4. Verify
 
@@ -79,12 +80,14 @@ Then:
 - [ ] Record known limitations and the checks performed.
 
 A successful build does not replace runtime testing.
-The included GitHub Actions workflow validates and builds the project and uploads CI artifacts;
-it does not create a GitHub Release or publish to Modrinth or CurseForge.
+
+The included GitHub Actions workflow validates and builds the project, verifies Maven publication to Maven Local, and uploads CI artifacts.
+It does not create a GitHub Release or publish to Modrinth or CurseForge.
 
 ## 5. Publish
 
-Review release notes and assets before publishing. Treat published tags and release binaries as immutable.
+Review release notes and assets before publishing.
+Treat published tags and release binaries as immutable.
 
 ### Template repository
 
@@ -92,8 +95,8 @@ Review release notes and assets before publishing. Treat published tags and rele
 2. Create and push a tag. For example:
 
    ```shell
-   git tag -a mc26.3-0.1.0 -m "mc26.3-0.1.0"
-   git push origin mc26.3-0.1.0
+   git tag -a mc26.1-0.1.0 -m "mc26.1-0.1.0"
+   git push origin mc26.1-0.1.0
    ```
 
    Replace the Minecraft and template versions with the release values.

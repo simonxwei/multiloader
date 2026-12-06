@@ -12,19 +12,24 @@ A Gradle template for developing one Minecraft mod for **Fabric** and **NeoForge
 ## Start
 
 1. Install the JDK specified by `java_version` in `gradle.properties`.
-2. Open the repository in IntelliJ IDEA as a Gradle project and use the project Wrapper.
+2. Open the repository root in IntelliJ IDEA as a Gradle project and use the project Wrapper.
 3. Follow the [mod setup guide](DEVELOPMENT.md#1-create-a-mod).
 4. Run `./gradlew clean build` (`.\gradlew.bat clean build` on Windows).
 5. Test both loaders, including dedicated servers.
 
 ## Modules
 
-| Module        | Responsibility                                                       |
-|---------------|----------------------------------------------------------------------|
-| `common`      | Shared code, data definitions, and loader-neutral Java dependencies  |
-| `fabric`      | Fabric integration, client setup, and data generation                |
-| `neoforge`    | NeoForge integration, client setup, and data generation              |
-| `build-logic` | Shared Gradle conventions, source routing, and dependency forwarding |
+| Module        | Responsibility                                                      |
+|---------------|---------------------------------------------------------------------|
+| `common`      | Shared code, data definitions, and loader-neutral Java dependencies |
+| `fabric`      | Fabric integration, client setup, and data generation               |
+| `neoforge`    | NeoForge integration, client setup, and data generation             |
+| `conventions` | Included build providing shared Gradle convention plugins           |
+
+`conventions` is a Gradle included build, not a mod runtime module.
+
+The repository and Gradle root project are named `multiloader`.
+The starter Mod ID is `template`, with the display name `Template`; these identities are intentionally separate.
 
 ## Upstream
 

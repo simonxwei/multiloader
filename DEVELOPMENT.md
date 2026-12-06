@@ -1,6 +1,6 @@
-# Development Guide
+# DEVELOPMENT
 
-Use this guide to configure the starter mod, organize code, manage dependencies, and build and test both loaders.
+Use this guide to configure the starter Mod, organize code, manage dependencies, and build and test both loaders.
 
 - [README](README.md) — Project overview, modules, and quick start.
 - [RELEASING](RELEASING.md) — Versioning, verification, and publishing.
@@ -11,11 +11,8 @@ Use this guide to configure the starter mod, organize code, manage dependencies,
 
 ### Repository and Mod identity
 
-The `multiloader` name identifies this template repository.
-Keep the GitHub repository name, README heading, and `rootProject.name` aligned by convention.
-They may use a different name when you create a derived repository.
-
-The starter Mod has its own identity, independent of the repository and Gradle root project:
+The GitHub repository and Gradle root project are named `multiloader`.
+The starter Mod has a separate identity: `template` (`mod_id`) and `Template` (`mod_name`).
 
 | Property       | Purpose                         | Starter value                  |
 |----------------|---------------------------------|--------------------------------|
@@ -23,7 +20,7 @@ The starter Mod has its own identity, independent of the repository and Gradle r
 | `mod_name`     | Display name                    | `Template`                     |
 | `mod_package`  | Java package                    | `io.github.simonxwei.template` |
 | `mod_group_id` | Maven group                     | `io.github.simonxwei.template` |
-| `mod_version`  | Mod version                     | `1.0.0`                        |
+| `mod_version`  | Starter Mod version             | `1.0.0`                        |
 
 Edit these values and the remaining `mod_*` metadata in `gradle.properties`.
 Update repository URLs for the derived Mod.
@@ -35,13 +32,13 @@ Then:
 3. Update Fabric entrypoints, NeoForge metadata, Mixin configs, service descriptors, class-tweaker paths, and Access Transformer references.
 4. Search for remaining `template` / `Template` identifiers and regenerate affected data.
 
-The JAR name uses `mod_id` and the Gradle subproject name, not the repository name.
+The archive base name uses `mod_id` and the Gradle subproject name.
 The version uses `mod_version` and `minecraft_version`.
 
-Keep the `${...}` placeholders in metadata and Mixin resource templates;
-Gradle expands their contents during resource processing. Update the corresponding `mod_*` properties instead of replacing placeholders with literal values.
-Rename Java classes and resource files that contain `template` (including Mixin configs and the class-tweaker file), 
-then keep their metadata and build-file references in sync.
+Keep the `${...}` placeholders in metadata and Mixin resource templates.
+Gradle expands them during resource processing; update the corresponding properties instead of replacing placeholders with literal values.
+
+Rename resource files that contain `template` (including Mixin configs and the class-tweaker file), then keep their metadata and build-file references in sync.
 
 ### Rename checklist
 
@@ -66,7 +63,7 @@ Rules:
 - Common main must not import Fabric, NeoForge, or client-only APIs.
 - Put platform lifecycle, registration calls, and loader API usage in the corresponding loader module.
 - Use `TemplateServices` for platform implementations called from Common.
-- Common sources are compiled into each loader output; `common` is a compile/validation module, not an installed runtime mod. It also compiles against NeoForm to check shared code.
+- Common sources are compiled into each loader output. The `common` project is a compile and validation module, not an installed runtime Mod; it also compiles shared code against NeoForm.
 - Fabric compiles shared client sources into its `client` source set. NeoForge compiles them into `main`; guard client initialization by distribution.
 
 ## 3. Add Shared Content and Data
@@ -86,63 +83,84 @@ Generated output:
 - Fabric: `fabric/src/main/generated/`
 - NeoForge: `neoforge/src/generated/resources/`
 
-## 4. Add Dependencies
+## 4. Manage Dependencies
 
-### Shared plain-Java library
+Declare Mod dependencies in `gradle/dependencies/`.
 
-Declare it once in `common/build.gradle`:
+| File                                  | Applied by                   | Use for                                 |
+|---------------------------------------|------------------------------|-----------------------------------------|
+| `gradle-dependencies-common.gradle`   | Common, Fabric, and NeoForge | Dependencies used by shared Common code |
+| `gradle-dependencies-fabric.gradle`   | Fabric                       | Fabric-only dependencies                |
+| `gradle-dependencies-neoforge.gradle` | NeoForge                     | NeoForge-only dependencies              |
+
+Each module applies its own dependency files in its own `build.gradle`.
+The shared file is evaluated independently in all three projects; it does not read or modify another project's configurations.
+
+### Shared dependency
+
+Add a shared Java library to `gradle/dependencies/gradle-dependencies-common.gradle`:
 
 ```gradle
 dependencies {
-    commonBundledImplementation('com.example:my-math:1.0.0') {
-        version {
-            strictly '[1.0.0, 2.0.0)'
-            prefer '1.0.0'
-        }
-    }
+    commonBundledImplementation 'group:artifact:version'
 }
 ```
 
 - Use `commonBundledImplementation` by default.
 - Use `commonBundledApi` only when public Common APIs expose types from the library.
-- `build-logic` forwards the dependency to Fabric Loom `include` and NeoForge `jarJar`.
-- Do not repeat this dependency in `fabric/build.gradle` or `neoforge/build.gradle`.
-- Fabric `include` is not transitive. Declare every runtime library that must be embedded. Prefer a self-contained Math library.
+- The conventions map these declarations to each project's local API or implementation configuration.
+- Fabric receives shared dependencies through `include`; NeoForge receives them through `jarJar`.
+- These configurations include direct dependencies only. Declare every required runtime library explicitly.
 - Keep shared libraries independent of Minecraft and loader APIs.
 
 ### Loader-specific dependency
 
-Declare Fabric mod dependencies in `fabric/build.gradle` and NeoForge mod dependencies in `neoforge/build.gradle`.
-Do not put loader-specific mods in the shared dependency configurations.
+- Add Fabric-only dependencies to `gradle/dependencies/gradle-dependencies-fabric.gradle`.
+- Add NeoForge-only dependencies to `gradle/dependencies/gradle-dependencies-neoforge.gradle`.
+- Use the platform's appropriate configuration. A dependency being in a platform file does not automatically mean it is embedded.
+- Use Fabric `include` or NeoForge `jarJar` only when the library must be bundled with the Mod.
+- Keep platform-specific dependencies out of the shared dependency file.
 
-Add a repository for a shared library in `build-logic/src/main/groovy/multiloader-base.gradle`.
-Add a loader-only repository to that loader's build file.
+The NeoForge dependency file is intentionally empty until a NeoForge-only dependency is needed.
+
+### Build dependencies and repositories
+
+- Keep Gradle plugin declarations in the root `build.gradle` or `settings.gradle`.
+- Keep shared build-time dependencies, such as Mixin compile and annotation-processing dependencies, in `conventions/src/main/groovy/conventions-module.gradle`.
+- Add repositories for dependencies shared by all projects in `conventions-module.gradle`.
+- Add a repository used by only one loader in that loader's `build.gradle`.
 
 ## 5. Gradle Files
 
-| File                                                    | Change it when                                                                     |
-|---------------------------------------------------------|------------------------------------------------------------------------------------|
-| `settings.gradle`                                       | Changing plugin repositories, included build, modules, or Gradle root project name |
-| Root `build.gradle`                                     | Changing plugin declarations or Wrapper task settings                              |
-| `gradle.properties`                                     | Changing Minecraft, Java, loader, Mixin, Mod versions, or metadata                 |
-| `gradle/wrapper/gradle-wrapper.properties`              | Changing the Gradle Wrapper version                                                |
-| `build-logic/build.gradle`                              | Changing the included build's Gradle plugin setup                                  |
-| `build-logic/src/main/groovy/multiloader-base.gradle`   | Changing conventions shared by all three modules                                   |
-| `build-logic/src/main/groovy/multiloader-common.gradle` | Changing Common-only dependency configurations                                     |
-| `build-logic/src/main/groovy/multiloader-loader.gradle` | Changing shared source routing or dependency forwarding                            |
-| `common/build.gradle`                                   | Changing NeoForm validation, Common source sets, or shared dependencies            |
-| `fabric/build.gradle`                                   | Changing Fabric dependencies, runs, datagen, or Fabric variant attributes          |
-| `neoforge/build.gradle`                                 | Changing NeoForge dependencies, runs, metadata, or NeoForge variant attributes     |
+| File                                                          | Change it when                                                                                 |
+|---------------------------------------------------------------|------------------------------------------------------------------------------------------------|
+| `settings.gradle`                                             | Changing plugin repositories, the included build, subprojects, or the Gradle root project name |
+| Root `build.gradle`                                           | Changing Gradle plugin declarations or Wrapper task settings                                   |
+| `gradle.properties`                                           | Changing Gradle settings, Minecraft, Java, loader, Mixin, Mod versions, or metadata            |
+| `gradle/wrapper/gradle-wrapper.properties`                    | Changing the Gradle Wrapper version                                                            |
+| `conventions/build.gradle`                                    | Changing the included build's Gradle plugin setup                                              |
+| `conventions/src/main/groovy/conventions-module.gradle`       | Changing shared Java, repositories, compilation, resources, JARs, or Maven publication         |
+| `conventions/src/main/groovy/conventions-dependencies.gradle` | Changing shared dependency configurations or API / implementation mapping                      |
+| `conventions/src/main/groovy/conventions-common.gradle`       | Changing Common source sets or outgoing source and client-class variants                       |
+| `conventions/src/main/groovy/conventions-loader.gradle`       | Changing Common source/resource integration or shared dependency packaging                     |
+| `conventions/src/main/groovy/conventions-variants.gradle`     | Changing loader and source-set variant attributes                                              |
+| `gradle/dependencies/gradle-dependencies-common.gradle`       | Adding or changing shared Mod dependencies                                                     |
+| `gradle/dependencies/gradle-dependencies-fabric.gradle`       | Adding or changing Fabric-only dependencies                                                    |
+| `gradle/dependencies/gradle-dependencies-neoforge.gradle`     | Adding or changing NeoForge-only dependencies                                                  |
+| `common/build.gradle`                                         | Changing NeoForm validation or Common-specific setup                                           |
+| `fabric/build.gradle`                                         | Changing Fabric runs, datagen, metadata, or platform setup                                     |
+| `neoforge/build.gradle`                                       | Changing NeoForge runs, datagen, metadata, or platform setup                                   |
 
-Keep the `loaderAttribute` blocks in `common`, `fabric`, and `neoforge`.
-They select the correct Gradle project variants; they are unrelated to Minecraft mappings.
+Keep the variant attributes configured by `conventions-variants.gradle` and `conventions-common.gradle`.
+The Common outgoing source and client-class variants use distinct `common-output` values; do not remove or duplicate these attributes.
 
 For Minecraft 26.1+, use `net.fabricmc.fabric-loom` (not `net.fabricmc.fabric-loom-remap`) and keep `fabric.loom.disableObfuscation=true` in the root `gradle.properties`.
 Do not add a `mappings` dependency for these unobfuscated versions.
 
 ## 6. Build and Test
 
-Use the Wrapper from the repository root. On Windows, replace `./gradlew` with `.\gradlew.bat`.
+Use the Wrapper from the repository root.
+On Windows, replace `./gradlew` with `.\gradlew.bat`.
 
 | Check                     | Command                                                           |
 |---------------------------|-------------------------------------------------------------------|
@@ -156,7 +174,7 @@ Run clients and dedicated servers one at a time.
 Confirm startup and clean shutdown; single-player does not replace a dedicated-server test.
 
 After changing dependencies, inspect both loader JARs under `<module>/build/libs/` and confirm the expected nested libraries are present.
-After changing providers, inspect generated resources.
+After changing data providers, inspect generated resources.
 
 ### Publish locally
 
@@ -189,4 +207,6 @@ git push -u origin feat/short-description
 ```
 
 Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
-For Minecraft branch updates, use a reviewed merge or cherry-pick; test each target branch and do not force-push shared history.
+
+For Minecraft branch updates, use a reviewed merge or cherry-pick.
+Test each target branch and do not force-push shared history.
