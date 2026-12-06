@@ -1,11 +1,11 @@
 plugins {
     id 'conventions-module'
     id 'conventions-variants'
+    id 'conventions-dependencies'
 }
 
-// Keep Common-to-loader integration here; loader build scripts should remain platform-specific.
-def commonProject = project(':common')
-def loaderProject = project
+// Resolve Common files relative to this project, without accessing the Common Project model.
+def commonDirectory = layout.projectDirectory.dir('../common')
 
 def commonJavaDependencies = configurations.create('commonJavaDependencies') {
     canBeDeclared = true
@@ -49,7 +49,7 @@ tasks.named('compileJava', JavaCompile).configure {
     source(commonJava)
 }
 
-def sourceSetContainer = loaderProject.extensions.getByType(SourceSetContainer)
+def sourceSetContainer = extensions.getByType(SourceSetContainer)
 sourceSetContainer.named(SourceSet.MAIN_SOURCE_SET_NAME).configure { SourceSet mainSourceSet ->
     // Exclude development-only assets from packaged resources.
     mainSourceSet.resources.exclude('**/*.bbmodel')
@@ -57,8 +57,8 @@ sourceSetContainer.named(SourceSet.MAIN_SOURCE_SET_NAME).configure { SourceSet m
 }
 
 tasks.named('processResources', ProcessResources).configure { ProcessResources processResourcesTask ->
-    processResourcesTask.from(commonProject.file('src/main/resources'))
-    processResourcesTask.from(commonProject.file('src/generated/resources'))
+    processResourcesTask.from(commonDirectory.dir('src/main/resources'))
+    processResourcesTask.from(commonDirectory.dir('src/generated/resources'))
 }
 
 tasks.named('javadoc', Javadoc).configure {
@@ -68,17 +68,17 @@ tasks.named('javadoc', Javadoc).configure {
 tasks.named('sourcesJar', Jar).configure {
     from(commonJava)
     from(commonClientJava)
-    from(commonProject.file('src/main/resources'))
-    from(commonProject.file('src/client/resources'))
-    from(commonProject.file('src/generated/resources'))
+    from(commonDirectory.dir('src/main/resources'))
+    from(commonDirectory.dir('src/client/resources'))
+    from(commonDirectory.dir('src/generated/resources'))
 }
 
-// Forward the Common client output to the loader's client compile classpath.
+// Forward the Common client output through a normal project dependency.
 def addCommonClientClasses = { String targetConfigurationName ->
-    loaderProject.configurations.matching { it.name == targetConfigurationName }.configureEach { Configuration configuration ->
-        loaderProject.dependencies.add(
-                configuration.name,
-                loaderProject.dependencies.project([
+    configurations.matching { it.name == targetConfigurationName }.configureEach { Configuration targetConfiguration ->
+        project.dependencies.add(
+                targetConfiguration.name,
+                project.dependencies.project([
                         path         : ':common',
                         configuration: 'commonClientClasses'
                 ])
@@ -86,39 +86,24 @@ def addCommonClientClasses = { String targetConfigurationName ->
     }
 }
 
-// Forward shared dependencies to the active loader.
-// This is the remaining cross-project configuration bridge.
-def bundledConfigurations = [
-        commonBundledApi           : 'api',
-        commonBundledImplementation: 'implementation'
-]
+// Resolve this project's shared dependency configurations.
+Configuration commonBundledApi = configurations.named('commonBundledApi').get()
+Configuration commonBundledImplementation = configurations.named('commonBundledImplementation').get()
 
-// Mirror Common declarations into loader configurations for compilation, publication and packaging.
-def bundleCommonDependencies = { String bundleConfigurationName ->
-    bundledConfigurations.each { commonConfigurationName, loaderConfigurationName ->
-        commonProject.configurations.named(commonConfigurationName).configure { Configuration commonConfiguration ->
-            commonConfiguration.dependencies.configureEach { dependency ->
-                // Copy each dependency so both loader configurations retain its metadata.
-                loaderProject.dependencies.add(loaderConfigurationName, dependency.copy())
-                loaderProject.dependencies.add(bundleConfigurationName, dependency.copy())
-            }
-        }
+// The platform plugin creates the packaging configuration; inherit shared dependencies locally.
+def configureLoader = { String packagingConfigurationName, String clientConfigurationName ->
+    configurations.named(packagingConfigurationName).configure { Configuration packagingConfiguration ->
+        packagingConfiguration.extendsFrom(commonBundledApi)
+        packagingConfiguration.extendsFrom(commonBundledImplementation)
     }
+
+    addCommonClientClasses(clientConfigurationName)
 }
 
-def configureLoader = { String bundleConfigurationName ->
-    // Wait for Common's convention plugin to create the configurations consumed below.
-    commonProject.pluginManager.withPlugin('conventions-common') {
-        String clientConfigurationName = bundleConfigurationName == 'include' ? 'clientCompileOnly' : 'compileOnly'
-        addCommonClientClasses(clientConfigurationName)
-        bundleCommonDependencies(bundleConfigurationName)
-    }
+pluginManager.withPlugin('net.fabricmc.fabric-loom') {
+    configureLoader('include', 'clientCompileOnly')
 }
 
-loaderProject.pluginManager.withPlugin('net.fabricmc.fabric-loom') {
-    configureLoader('include')
-}
-
-loaderProject.pluginManager.withPlugin('net.neoforged.moddev') {
-    configureLoader('jarJar')
+pluginManager.withPlugin('net.neoforged.moddev') {
+    configureLoader('jarJar', 'compileOnly')
 }

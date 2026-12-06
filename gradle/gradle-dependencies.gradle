@@ -1,0 +1,9 @@
+// This file is applied independently by Common, Fabric and NeoForge.
+// Keep shared dependency declarations here so each project configures its own model.
+dependencies {
+    // Dependencies exposed as part of the shared API.
+    // commonBundledApi 'group:artifact:version'
+
+    // Dependencies used internally by the shared implementation.
+    // commonBundledImplementation 'group:artifact:version'
+}

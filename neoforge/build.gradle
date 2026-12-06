@@ -1,18 +1,19 @@
 import net.neoforged.moddevgradle.dsl.NeoForgeExtension
 import net.neoforged.moddevgradle.dsl.RunModel
-import org.gradle.api.tasks.JavaExec
-import org.gradle.api.tasks.SourceSet
-import org.gradle.api.tasks.SourceSetContainer
 
 plugins {
     id 'conventions-loader'
     id 'net.neoforged.moddev'
 }
 
+// Apply shared dependency declarations in this project's own configuration model.
+apply from: layout.projectDirectory.file('../gradle/gradle-dependencies.gradle').asFile
+
 String modId = providers.gradleProperty('mod_id').get()
+def commonDirectory = layout.projectDirectory.dir('../common')
 
 SourceSetContainer sourceSetContainer = extensions.getByType(SourceSetContainer)
-SourceSet mainSourceSet = sourceSetContainer.getByName(SourceSet.MAIN_SOURCE_SET_NAME)
+SourceSet mainSourceSet = sourceSetContainer.named(SourceSet.MAIN_SOURCE_SET_NAME).get()
 
 mainSourceSet.resources.srcDir('src/generated/resources')
 
@@ -24,13 +25,13 @@ configurations {
 NeoForgeExtension neoForgeExtension = extensions.getByType(NeoForgeExtension)
 neoForgeExtension.setVersion(providers.gradleProperty('neoforge_version').get())
 neoForgeExtension.validateAccessTransformers.set(true)
-neoForgeExtension.accessTransformers.from(project(':common').file('src/main/resources/META-INF/accesstransformer.cfg'))
+neoForgeExtension.accessTransformers.from(commonDirectory.file('src/main/resources/META-INF/accesstransformer.cfg').asFile)
 neoForgeExtension.mods.maybeCreate(modId).sourceSet(mainSourceSet)
 
 // Apply shared run defaults, then configure each run.
 neoForgeExtension.runs.configureEach { RunModel run ->
     run.systemProperty('forge.logging.markers', 'REGISTRIES')
-    run.logLevel.set(org.slf4j.event.Level.DEBUG)
+    run.logLevel = org.slf4j.event.Level.DEBUG
     run.systemProperty('terminal.ansi', 'true')
 }
 
@@ -97,7 +98,7 @@ tasks.named('compileJava', JavaCompile).configure {
 }
 
 processResources {
-    from(project(':common').file('src/client/resources'))
+    from(commonDirectory.dir('src/client/resources'))
 }
 
 tasks.named('javadoc', Javadoc).configure {

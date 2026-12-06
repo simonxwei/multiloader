@@ -1,14 +1,15 @@
 import net.neoforged.moddevgradle.dsl.NeoForgeExtension
-import org.gradle.api.tasks.SourceSet
-import org.gradle.api.tasks.SourceSetContainer
 
 plugins {
     id 'conventions-common'
     id 'net.neoforged.moddev'
 }
 
+// Apply shared dependency declarations in this project's own configuration model.
+apply from: layout.projectDirectory.file('../gradle/gradle-dependencies.gradle').asFile
+
 NeoForgeExtension neoForgeExtension = extensions.getByType(NeoForgeExtension)
-SourceSet clientSourceSet = extensions.getByType(SourceSetContainer).getByName('client')
+SourceSet clientSourceSet = extensions.getByType(SourceSetContainer).named('client').get()
 
 // Use NeoForm to compile shared code against vanilla Minecraft.
 neoForgeExtension.setNeoFormVersion(providers.gradleProperty('neoforge_neoform_version').get())

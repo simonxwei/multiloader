@@ -1,6 +1,7 @@
 plugins {
     id 'conventions-module'
     id 'conventions-variants'
+    id 'conventions-dependencies'
 }
 
 def sourceSetContainer = extensions.getByType(SourceSetContainer)
@@ -25,36 +26,6 @@ extendClientConfiguration('clientImplementation', 'implementation')
 extendClientConfiguration('clientCompileOnly', 'compileOnly')
 extendClientConfiguration('clientRuntimeOnly', 'runtimeOnly')
 extendClientConfiguration('clientAnnotationProcessor', 'annotationProcessor')
-
-// Declare shared dependencies once in Common.
-def commonBundledApi = configurations.create('commonBundledApi') {
-    canBeDeclared = true
-    canBeResolved = false
-    canBeConsumed = false
-}
-
-def commonBundledImplementation = configurations.create('commonBundledImplementation') {
-    canBeDeclared = true
-    canBeResolved = false
-    canBeConsumed = false
-}
-
-configurations.named('api').configure { Configuration apiConfiguration ->
-    apiConfiguration.extendsFrom(commonBundledApi)
-}
-
-configurations.named('implementation').configure { Configuration implementationConfiguration ->
-    implementationConfiguration.extendsFrom(commonBundledImplementation)
-}
-
-// Bundle direct dependencies only; declare required runtime libraries explicitly.
-[commonBundledApi, commonBundledImplementation].each { Configuration configuration ->
-    configuration.dependencies.configureEach { dependency ->
-        if (dependency instanceof ModuleDependency) {
-            dependency.transitive = false
-        }
-    }
-}
 
 // Expose Common sources and compiled client output to the loader projects.
 // Each consumable output needs a distinct attribute value for Gradle variant uniqueness.

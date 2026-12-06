@@ -7,7 +7,7 @@ plugins {
 group = mod_group_id
 version = "${mod_version}+mc${minecraft_version}"
 
-def localMavenRepository = System.getenv('local_maven_url') ?: rootProject.file('repo')
+def localMavenRepository = System.getenv('local_maven_url') ?: layout.projectDirectory.dir('../repo').asFile
 
 base {
     archivesName = "${mod_id}-${project.name}"
@@ -80,7 +80,7 @@ tasks.withType(Jar).configureEach {
     // Exclude Git placeholders from generated JARs.
     exclude('**/.gitkeep')
 
-    from(rootProject.file('LICENSE')) {
+    from(layout.projectDirectory.file('../LICENSE').asFile) {
         rename { "${it}_${mod_name}" }
     }
 }
