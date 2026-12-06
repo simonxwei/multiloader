@@ -6,6 +6,7 @@ plugins {
 def sourceSetContainer = extensions.getByType(SourceSetContainer)
 SourceSet clientSourceSet = sourceSetContainer.maybeCreate('client')
 
+// Let Common client code reference Common main classes.
 sourceSetContainer.named(SourceSet.MAIN_SOURCE_SET_NAME).configure { SourceSet mainSourceSet ->
     clientSourceSet.compileClasspath = clientSourceSet.compileClasspath + mainSourceSet.output
     clientSourceSet.runtimeClasspath = clientSourceSet.runtimeClasspath + mainSourceSet.output
@@ -56,6 +57,7 @@ configurations.named('implementation').configure { Configuration implementationC
 }
 
 // Expose Common sources and compiled client output to the loader projects.
+// Distinct attributes keep these consumable configurations uniquely identifiable.
 def commonOutputAttribute = Attribute.of('io.github.mcgradleconventions.common-output', String)
 
 def commonJava = configurations.create('commonJava') {
@@ -85,6 +87,7 @@ def commonClientClasses = configurations.create('commonClientClasses') {
 artifacts.add(commonJava.name, file('src/main/java'))
 artifacts.add(commonClientJava.name, file('src/client/java'))
 
+// Package compiled client output as a consumable project artifact.
 def commonClientClassesJar = tasks.register('commonClientClassesJar', Jar) { Jar jarTask ->
     jarTask.archiveClassifier.set('client-classes')
     jarTask.destinationDirectory.set(

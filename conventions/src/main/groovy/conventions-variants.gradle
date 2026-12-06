@@ -1,6 +1,8 @@
+// Identify the loader represented by this project's outgoing and compilation variants.
 def loader = project.name
 def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
 
+// Include plugin-specific configurations that participate in loader dependency resolution.
 def additionalConfigurations = [
         common  : [],
         fabric  : ['includeInternal', 'modCompileClasspath'],
@@ -19,6 +21,7 @@ def configureAttribute = { String configurationName ->
 
 (['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'] + additionalConfigurations[loader]).each(configureAttribute)
 
+// Keep source-set compile and runtime classpaths aligned with the owning loader.
 extensions.getByType(SourceSetContainer).configureEach { sourceSet ->
     def classpathConfigurations = [
             sourceSet.compileClasspathConfigurationName,

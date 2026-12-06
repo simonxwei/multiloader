@@ -45,18 +45,18 @@ dependencies {
     annotationProcessor("io.github.llamalad7:mixinextras-common:${mixin_extras_version}")
 }
 
-// Expand Mixin placeholders across main and client resources.
-def commonResourceProperties = [
+// Expand Mixin placeholders in main and client resources.
+def mixinResourceProperties = [
         mod_package      : mod_package,
         mixin_min_version: mixin_min_version,
         java_version     : java_version
 ]
 
 tasks.withType(ProcessResources).configureEach {
-    inputs.properties commonResourceProperties
+    inputs.properties mixinResourceProperties
 
     filesMatching('**/*.mixins.json') {
-        expand commonResourceProperties
+        expand mixinResourceProperties
     }
 }
 
@@ -77,7 +77,7 @@ tasks.withType(Javadoc).configureEach {
 }
 
 tasks.withType(Jar).configureEach {
-    // Exclude Git placeholders from binary and source JARs.
+    // Exclude Git placeholders from generated JARs.
     exclude('**/.gitkeep')
 
     from(rootProject.file('LICENSE')) {
@@ -99,7 +99,7 @@ tasks.named('jar', Jar).configure {
     }
 }
 
-// Publish Common and both loader artifacts.
+// Publish each module's Java component and variants.
 publishing {
     publications {
         mavenJava(MavenPublication) {
