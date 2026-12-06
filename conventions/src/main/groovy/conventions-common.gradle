@@ -3,6 +3,29 @@ plugins {
     id 'conventions-variants'
 }
 
+def sourceSetContainer = extensions.getByType(SourceSetContainer)
+SourceSet clientSourceSet = sourceSetContainer.maybeCreate('client')
+
+sourceSetContainer.named(SourceSet.MAIN_SOURCE_SET_NAME).configure { SourceSet mainSourceSet ->
+    clientSourceSet.compileClasspath = clientSourceSet.compileClasspath + mainSourceSet.output
+    clientSourceSet.runtimeClasspath = clientSourceSet.runtimeClasspath + mainSourceSet.output
+}
+
+// Keep the client source set aligned with the main source set dependencies.
+def extendClientConfiguration = { String clientName, String mainName ->
+    Configuration mainConfiguration = configurations.named(mainName).get()
+
+    configurations.named(clientName).configure { Configuration clientConfiguration ->
+        clientConfiguration.extendsFrom(mainConfiguration)
+    }
+}
+
+extendClientConfiguration('clientImplementation', 'implementation')
+extendClientConfiguration('clientCompileOnly', 'compileOnly')
+extendClientConfiguration('clientRuntimeOnly', 'runtimeOnly')
+extendClientConfiguration('clientAnnotationProcessor', 'annotationProcessor')
+
+// Declare shared dependencies once in Common.
 def commonBundledApi = configurations.create('commonBundledApi') {
     canBeDeclared = true
     canBeResolved = false
@@ -15,14 +38,67 @@ def commonBundledImplementation = configurations.create('commonBundledImplementa
     canBeConsumed = false
 }
 
-configurations.api.extendsFrom(commonBundledApi)
-configurations.implementation.extendsFrom(commonBundledImplementation)
+configurations.named('api').configure { Configuration apiConfiguration ->
+    apiConfiguration.extendsFrom(commonBundledApi)
+}
+
+configurations.named('implementation').configure { Configuration implementationConfiguration ->
+    implementationConfiguration.extendsFrom(commonBundledImplementation)
+}
 
 // Match Fabric's non-transitive include behavior on both loaders.
-[commonBundledApi, commonBundledImplementation].each { configuration ->
+[commonBundledApi, commonBundledImplementation].each { Configuration configuration ->
     configuration.dependencies.configureEach { dependency ->
         if (dependency instanceof ModuleDependency) {
             dependency.transitive = false
         }
     }
+}
+
+// Expose Common sources and compiled client output to the loader projects.
+def commonOutputAttribute = Attribute.of('io.github.mcgradleconventions.common-output', String)
+
+def commonJava = configurations.create('commonJava') {
+    description = 'Common main Java sources for loader compilation.'
+    canBeDeclared = false
+    canBeResolved = false
+    canBeConsumed = true
+    attributes.attribute(commonOutputAttribute, 'main-sources')
+}
+
+def commonClientJava = configurations.create('commonClientJava') {
+    description = 'Common client Java sources for loader compilation.'
+    canBeDeclared = false
+    canBeResolved = false
+    canBeConsumed = true
+    attributes.attribute(commonOutputAttribute, 'client-sources')
+}
+
+def commonClientClasses = configurations.create('commonClientClasses') {
+    description = 'Compiled Common client output for loader compile classpaths.'
+    canBeDeclared = false
+    canBeResolved = false
+    canBeConsumed = true
+    attributes.attribute(commonOutputAttribute, 'client-classes')
+}
+
+artifacts.add(commonJava.name, file('src/main/java'))
+artifacts.add(commonClientJava.name, file('src/client/java'))
+
+def commonClientClassesJar = tasks.register('commonClientClassesJar', Jar) { Jar jarTask ->
+    jarTask.archiveClassifier.set('client-classes')
+    jarTask.destinationDirectory.set(
+            layout.buildDirectory.dir('intermediates/commonClientClasses').get()
+    )
+    jarTask.from(clientSourceSet.output)
+}
+
+artifacts.add(
+        commonClientClasses.name,
+        commonClientClassesJar.flatMap { it.archiveFile }
+)
+
+// Keep the Common client source set independently compilable.
+tasks.named('build').configure {
+    dependsOn(tasks.named(clientSourceSet.classesTaskName))
 }

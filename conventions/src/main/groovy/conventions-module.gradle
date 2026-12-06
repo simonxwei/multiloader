@@ -41,7 +41,8 @@ java {
 
 dependencies {
     compileOnly("net.fabricmc:sponge-mixin:${mixin_version}")
-    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixin_extras_version}"))
+    compileOnly("io.github.llamalad7:mixinextras-common:${mixin_extras_version}")
+    annotationProcessor("io.github.llamalad7:mixinextras-common:${mixin_extras_version}")
 }
 
 // Expand Mixin placeholders across main and client resources.

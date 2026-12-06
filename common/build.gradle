@@ -1,60 +1,17 @@
+import net.neoforged.moddevgradle.dsl.NeoForgeExtension
+import org.gradle.api.tasks.SourceSet
+import org.gradle.api.tasks.SourceSetContainer
+
 plugins {
     id 'conventions-common'
     id 'net.neoforged.moddev'
 }
 
-dependencies {
-    // Declare shared bundled libraries here.
-}
+NeoForgeExtension neoForgeExtension = extensions.getByType(NeoForgeExtension)
+SourceSet clientSourceSet = extensions.getByType(SourceSetContainer).getByName('client')
 
-sourceSets {
-    main {
-        resources.srcDir('src/generated/resources')
-    }
-
-    client {
-        // Keep client sources out of `common` main.
-        compileClasspath += main.output
-        runtimeClasspath += main.output
-    }
-}
-
-configurations {
-    clientImplementation.extendsFrom implementation
-    clientCompileOnly.extendsFrom compileOnly
-    clientRuntimeOnly.extendsFrom runtimeOnly
-    clientAnnotationProcessor.extendsFrom annotationProcessor
-}
-
-neoForge {
-    // Use NeoForm without loader-specific APIs.
-    neoFormVersion = project.neoforge_neoform_version
-
-    // Add vanilla dependencies to the client source set.
-    addModdingDependenciesTo sourceSets.client
-    validateAccessTransformers = true
-
-    // Apply the shared Access Transformer to `common`.
-    accessTransformers.from(file('src/main/resources/META-INF/accesstransformer.cfg'))
-}
-
-// Export shared sources; keep `common` independently compilable.
-def commonJava = configurations.create('commonJava') {
-    canBeDeclared = false
-    canBeResolved = false
-    canBeConsumed = true
-}
-
-def commonClientJava = configurations.create('commonClientJava') {
-    canBeDeclared = false
-    canBeResolved = false
-    canBeConsumed = true
-}
-
-artifacts.add(commonJava.name, file('src/main/java'))
-artifacts.add(commonClientJava.name, file('src/client/java'))
-
-// Verify client sources without adding them to `common` main.
-tasks.named('build').configure {
-    dependsOn(tasks.named('clientClasses'))
-}
+// Use NeoForm to compile shared code against vanilla Minecraft.
+neoForgeExtension.setNeoFormVersion(providers.gradleProperty('neoforge_neoform_version').get())
+neoForgeExtension.addModdingDependenciesTo(clientSourceSet)
+neoForgeExtension.validateAccessTransformers.set(true)
+neoForgeExtension.accessTransformers.from(file('src/main/resources/META-INF/accesstransformer.cfg'))

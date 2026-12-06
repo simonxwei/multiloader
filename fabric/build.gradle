@@ -1,26 +1,31 @@
+import net.fabricmc.loom.api.LoomGradleExtensionAPI
+import net.fabricmc.loom.api.ModSettings
+import net.fabricmc.loom.api.RunConfiguration
+import org.gradle.api.tasks.SourceSet
+import org.gradle.api.tasks.SourceSetContainer
+
 plugins {
     id 'conventions-loader'
     id 'net.fabricmc.fabric-loom'
 }
 
-loom {
-    splitEnvironmentSourceSets()
+String modId = providers.gradleProperty('mod_id').get()
 
-    accessWidenerPath = project(':common').file("src/main/resources/${mod_id}.classtweaker")
+LoomGradleExtensionAPI loomExtension = extensions.getByType(LoomGradleExtensionAPI)
+loomExtension.splitEnvironmentSourceSets()
 
-    mods {
-        "${mod_id}" {
-            sourceSet sourceSets.main
-            sourceSet sourceSets.client
-        }
-    }
+SourceSetContainer sourceSetContainer = extensions.getByType(SourceSetContainer)
+SourceSet mainSourceSet = sourceSetContainer.getByName(SourceSet.MAIN_SOURCE_SET_NAME)
+SourceSet clientSourceSet = sourceSetContainer.getByName('client')
 
-    runs {
-        client {
-            programArguments.addAll '--username', project.username
-        }
-    }
-}
+loomExtension.accessWidenerPath.set(project(':common').file("src/main/resources/${modId}.classtweaker"))
+
+ModSettings modSettings = loomExtension.mods.maybeCreate(modId)
+modSettings.sourceSet(mainSourceSet)
+modSettings.sourceSet(clientSourceSet)
+
+RunConfiguration clientRun = loomExtension.runConfigs.maybeCreate('client')
+clientRun.programArguments.addAll(['--username', providers.gradleProperty('username').get()])
 
 fabricApi {
     configureDataGeneration {
@@ -29,9 +34,6 @@ fabricApi {
 }
 
 dependencies {
-    // Expose shared client output to IDE resolution; compile sources below.
-    clientCompileOnly this.project(':common').sourceSets.client.output
-
     minecraft "com.mojang:minecraft:${minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
 
@@ -40,7 +42,7 @@ dependencies {
 
 processResources {
     def replaceProperties = [
-            mod_id               : mod_id,
+            mod_id               : modId,
             mod_package          : mod_package,
             mod_version          : mod_version,
             mod_name             : mod_name,
@@ -74,5 +76,5 @@ tasks.named('processClientResources', ProcessResources).configure {
 
 tasks.named('javadoc', Javadoc).configure {
     source(configurations.commonClientJava)
-    classpath += sourceSets.client.compileClasspath
+    classpath += clientSourceSet.compileClasspath
 }

@@ -1,93 +1,84 @@
+import net.neoforged.moddevgradle.dsl.NeoForgeExtension
+import net.neoforged.moddevgradle.dsl.RunModel
+import org.gradle.api.tasks.JavaExec
+import org.gradle.api.tasks.SourceSet
+import org.gradle.api.tasks.SourceSetContainer
+
 plugins {
     id 'conventions-loader'
     id 'net.neoforged.moddev'
 }
 
-sourceSets.main.resources {
-    srcDir('src/generated/resources')
-}
+String modId = providers.gradleProperty('mod_id').get()
+
+SourceSetContainer sourceSetContainer = extensions.getByType(SourceSetContainer)
+SourceSet mainSourceSet = sourceSetContainer.getByName(SourceSet.MAIN_SOURCE_SET_NAME)
+
+mainSourceSet.resources.srcDir('src/generated/resources')
 
 // Keep development-only dependencies out of published metadata.
 configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
 
-neoForge {
-    version = project.neoforge_version
+NeoForgeExtension neoForgeExtension = extensions.getByType(NeoForgeExtension)
+neoForgeExtension.setVersion(providers.gradleProperty('neoforge_version').get())
+neoForgeExtension.validateAccessTransformers.set(true)
+neoForgeExtension.accessTransformers.from(project(':common').file('src/main/resources/META-INF/accesstransformer.cfg'))
+neoForgeExtension.mods.maybeCreate(modId).sourceSet(mainSourceSet)
 
-    validateAccessTransformers = true
-
-    // Apply the shared Access Transformer during NeoForge compilation.
-    accessTransformers.from(project(':common').file('src/main/resources/META-INF/accesstransformer.cfg'))
-
-    runs {
-        client {
-            client()
-            systemProperty 'terminal.jline', 'true'
-            programArguments.addAll '--username', project.username
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-        }
-
-        server {
-            server()
-            systemProperty 'terminal.jline', 'false'
-            programArgument '--nogui'
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-        }
-
-        gameTestServer {
-            type = 'gameTestServer'
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-        }
-
-        data {
-            clientData()
-            programArguments.addAll '--mod',
-                    project.mod_id, '--all',
-                    '--output', file('src/generated/resources/').getAbsolutePath(),
-                    '--existing', file('src/main/resources/').getAbsolutePath()
-        }
-
-        configureEach {
-            systemProperty 'forge.logging.markers', 'REGISTRIES'
-            logLevel = org.slf4j.event.Level.DEBUG
-            systemProperty 'terminal.ansi', 'true'
-        }
-    }
-
-    mods {
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
-        }
-    }
+// Apply shared run defaults, then configure each run.
+neoForgeExtension.runs.configureEach { RunModel run ->
+    run.systemProperty('forge.logging.markers', 'REGISTRIES')
+    run.logLevel.set(org.slf4j.event.Level.DEBUG)
+    run.systemProperty('terminal.ansi', 'true')
 }
 
-dependencies {
-    // Expose shared client output to IDE resolution; compile sources below.
-    compileOnly this.project(':common').sourceSets.client.output
+RunModel clientRun = neoForgeExtension.runs.maybeCreate('client')
+clientRun.client()
+clientRun.systemProperty('terminal.jline', 'true')
+clientRun.programArguments.addAll(['--username', providers.gradleProperty('username').get()])
+clientRun.systemProperty('neoforge.enabledGameTestNamespaces', modId)
 
-}
+RunModel serverRun = neoForgeExtension.runs.maybeCreate('server')
+serverRun.server()
+serverRun.systemProperty('terminal.jline', 'false')
+serverRun.programArgument('--nogui')
+serverRun.systemProperty('neoforge.enabledGameTestNamespaces', modId)
+
+RunModel gameTestServerRun = neoForgeExtension.runs.maybeCreate('gameTestServer')
+gameTestServerRun.type.set('gameTestServer')
+gameTestServerRun.systemProperty('neoforge.enabledGameTestNamespaces', modId)
+
+RunModel dataRun = neoForgeExtension.runs.maybeCreate('data')
+dataRun.clientData()
+dataRun.programArguments.addAll([
+        '--mod', modId,
+        '--all',
+        '--output', file('src/generated/resources').absolutePath,
+        '--existing', file('src/main/resources').absolutePath
+])
 
 // Expand mod properties into generated NeoForge metadata.
-var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
-    var replaceProperties = [
-            mod_id                          : mod_id,
-            mod_version                     : mod_version,
-            mod_name                        : mod_name,
-            mod_author                      : mod_author,
-            mod_credits                     : mod_credits,
-            mod_description                 : mod_description,
-            mod_homepage                    : mod_homepage,
-            mod_issues                      : mod_issues,
-            mod_license                     : mod_license,
-            mod_license_url                 : mod_license_url,
-            mod_icon                        : mod_icon,
-            mod_banner                      : mod_banner,
-            minecraft_version               : minecraft_version,
-            minecraft_version_range         : minecraft_version_range,
-            java_version                    : java_version,
-            neoforge_version                : neoforge_version,
-            neoforge_javafml_version_range  : neoforge_javafml_version_range
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    def replaceProperties = [
+            mod_id                        : modId,
+            mod_version                   : mod_version,
+            mod_name                      : mod_name,
+            mod_author                    : mod_author,
+            mod_credits                   : mod_credits,
+            mod_description               : mod_description,
+            mod_homepage                  : mod_homepage,
+            mod_issues                    : mod_issues,
+            mod_license                   : mod_license,
+            mod_license_url               : mod_license_url,
+            mod_icon                      : mod_icon,
+            mod_banner                    : mod_banner,
+            minecraft_version             : minecraft_version,
+            minecraft_version_range       : minecraft_version_range,
+            java_version                  : java_version,
+            neoforge_version              : neoforge_version,
+            neoforge_javafml_version_range: neoforge_javafml_version_range
     ]
 
     inputs.properties replaceProperties
@@ -97,8 +88,8 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
 }
 
 // Include generated metadata in Gradle and IDE resources.
-sourceSets.main.resources.srcDir generateModMetadata
-neoForge.ideSyncTask generateModMetadata
+mainSourceSet.resources.srcDir(generateModMetadata)
+neoForgeExtension.ideSyncTask(generateModMetadata)
 
 // Compile shared client sources into NeoForge's Dist-aware universal mod.
 tasks.named('compileJava', JavaCompile).configure {
@@ -114,6 +105,6 @@ tasks.named('javadoc', Javadoc).configure {
 }
 
 // Forward stdin to the dedicated server without enabling JLine.
-tasks.named('runServer') {
-    standardInput = System.in
+tasks.named('runServer', JavaExec).configure { JavaExec runTask ->
+    runTask.standardInput = System.in
 }

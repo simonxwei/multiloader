@@ -49,9 +49,16 @@ tasks.named('compileJava', JavaCompile).configure {
     source(commonJava)
 }
 
-processResources {
-    from(commonProject.file('src/main/resources'))
-    from(commonProject.file('src/generated/resources'))
+def sourceSetContainer = loaderProject.extensions.getByType(SourceSetContainer)
+sourceSetContainer.named(SourceSet.MAIN_SOURCE_SET_NAME).configure { SourceSet mainSourceSet ->
+    // Exclude development-only assets from packaged resources.
+    mainSourceSet.resources.exclude('**/*.bbmodel')
+    mainSourceSet.resources.exclude('**/.cache/**')
+}
+
+tasks.named('processResources', ProcessResources).configure { ProcessResources processResourcesTask ->
+    processResourcesTask.from(commonProject.file('src/main/resources'))
+    processResourcesTask.from(commonProject.file('src/generated/resources'))
 }
 
 tasks.named('javadoc', Javadoc).configure {
@@ -66,6 +73,19 @@ tasks.named('sourcesJar', Jar).configure {
     from(commonProject.file('src/generated/resources'))
 }
 
+// Forward the Common client output to the loader's client compile classpath.
+def addCommonClientClasses = { String targetConfigurationName ->
+    loaderProject.configurations.matching { it.name == targetConfigurationName }.configureEach { Configuration configuration ->
+        loaderProject.dependencies.add(
+                configuration.name,
+                loaderProject.dependencies.project([
+                        path         : ':common',
+                        configuration: 'commonClientClasses'
+                ])
+        )
+    }
+}
+
 // Forward shared dependencies to the active loader.
 def bundledConfigurations = [
         commonBundledApi           : 'api',
@@ -74,7 +94,7 @@ def bundledConfigurations = [
 
 def bundleCommonDependencies = { String bundleConfigurationName ->
     bundledConfigurations.each { commonConfigurationName, loaderConfigurationName ->
-        commonProject.configurations.named(commonConfigurationName).configure { commonConfiguration ->
+        commonProject.configurations.named(commonConfigurationName).configure { Configuration commonConfiguration ->
             commonConfiguration.dependencies.configureEach { dependency ->
                 // Copy each dependency so both loader configurations retain its metadata.
                 loaderProject.dependencies.add(loaderConfigurationName, dependency.copy())
@@ -85,13 +105,9 @@ def bundleCommonDependencies = { String bundleConfigurationName ->
 }
 
 def configureLoader = { String bundleConfigurationName ->
-    loaderProject.sourceSets.main.resources {
-        // Exclude development-only assets from packaged resources.
-        exclude('**/*.bbmodel')
-        exclude('**/.cache/**')
-    }
-
     commonProject.pluginManager.withPlugin('conventions-common') {
+        String clientConfigurationName = bundleConfigurationName == 'include' ? 'clientCompileOnly' : 'compileOnly'
+        addCommonClientClasses(clientConfigurationName)
         bundleCommonDependencies(bundleConfigurationName)
     }
 }
