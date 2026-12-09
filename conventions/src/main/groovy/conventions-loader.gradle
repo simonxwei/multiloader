@@ -1,0 +1,109 @@
+plugins {
+    id 'conventions-module'
+    id 'conventions-variants'
+    id 'conventions-dependencies'
+}
+
+// Resolve Common files relative to this project, without accessing the Common Project model.
+def commonDirectory = layout.projectDirectory.dir('../common')
+
+def commonJavaDependencies = configurations.create('commonJavaDependencies') {
+    canBeDeclared = true
+    canBeResolved = false
+    canBeConsumed = false
+}
+
+def commonJava = configurations.create('commonJava') {
+    canBeDeclared = false
+    canBeResolved = true
+    canBeConsumed = false
+    extendsFrom(commonJavaDependencies)
+}
+
+def commonClientJavaDependencies = configurations.create('commonClientJavaDependencies') {
+    canBeDeclared = true
+    canBeResolved = false
+    canBeConsumed = false
+}
+
+def commonClientJava = configurations.create('commonClientJava') {
+    canBeDeclared = false
+    canBeResolved = true
+    canBeConsumed = false
+    extendsFrom(commonClientJavaDependencies)
+}
+
+dependencies {
+    compileOnly(project(path: ':common')) {
+        attributes {
+            attribute(Attribute.of('io.github.mcgradleconventions.loader', String), 'common')
+        }
+    }
+
+    add(commonJavaDependencies.name, project(path: ':common', configuration: 'commonJava'))
+    add(commonClientJavaDependencies.name, project(path: ':common', configuration: 'commonClientJava'))
+}
+
+// Compile shared sources in the loader's Minecraft environment.
+tasks.named('compileJava', JavaCompile).configure {
+    source(commonJava)
+}
+
+def sourceSetContainer = extensions.getByType(SourceSetContainer)
+sourceSetContainer.named(SourceSet.MAIN_SOURCE_SET_NAME).configure { SourceSet mainSourceSet ->
+    // Exclude development-only assets from packaged resources.
+    mainSourceSet.resources.exclude('**/*.bbmodel')
+    mainSourceSet.resources.exclude('**/.cache/**')
+}
+
+tasks.named('processResources', ProcessResources).configure { ProcessResources processResourcesTask ->
+    processResourcesTask.from(commonDirectory.dir('src/main/resources'))
+    processResourcesTask.from(commonDirectory.dir('src/generated/resources'))
+}
+
+tasks.named('javadoc', Javadoc).configure {
+    source(commonJava)
+}
+
+tasks.named('sourcesJar', Jar).configure {
+    from(commonJava)
+    from(commonClientJava)
+    from(commonDirectory.dir('src/main/resources'))
+    from(commonDirectory.dir('src/client/resources'))
+    from(commonDirectory.dir('src/generated/resources'))
+}
+
+// Forward the Common client output through a normal project dependency.
+def addCommonClientClasses = { String targetConfigurationName ->
+    configurations.matching { it.name == targetConfigurationName }.configureEach { Configuration targetConfiguration ->
+        project.dependencies.add(
+                targetConfiguration.name,
+                project.dependencies.project([
+                        path         : ':common',
+                        configuration: 'commonClientClasses'
+                ])
+        )
+    }
+}
+
+// Resolve this project's shared dependency configurations.
+Configuration commonBundledApi = configurations.named('commonBundledApi').get()
+Configuration commonBundledImplementation = configurations.named('commonBundledImplementation').get()
+
+// The platform plugin creates the packaging configuration; inherit shared dependencies locally.
+def configureLoader = { String packagingConfigurationName, String clientConfigurationName ->
+    configurations.named(packagingConfigurationName).configure { Configuration packagingConfiguration ->
+        packagingConfiguration.extendsFrom(commonBundledApi)
+        packagingConfiguration.extendsFrom(commonBundledImplementation)
+    }
+
+    addCommonClientClasses(clientConfigurationName)
+}
+
+pluginManager.withPlugin('net.fabricmc.fabric-loom') {
+    configureLoader('include', 'clientCompileOnly')
+}
+
+pluginManager.withPlugin('net.neoforged.moddev') {
+    configureLoader('jarJar', 'compileOnly')
+}

@@ -2,42 +2,42 @@
 
 # multiloader
 
-A Gradle template for a single Minecraft mod targeting **Fabric** and **NeoForge**, with shared loader-independent code.
+A Gradle template for developing one Minecraft mod for **Fabric** and **NeoForge**.
 
-> This is a development template, not a ready-to-install mod.
-> Replace the example identity, code, resources, and documentation when creating a project.
+- [DEVELOPMENT](DEVELOPMENT.md) — Mod setup, source layout, dependencies, build, and testing.
+- [RELEASING](RELEASING.md) — Versioning, verification, and publishing.
 
 ---
 
-## Quick Start
+## Start
 
-1. Rename `rootProject.name` in `settings.gradle`; configure the Minecraft target, dependencies, and `mod_*` properties in `gradle.properties`.
-2. Rename the Java package, `Template*` classes, entrypoints, and referenced metadata files.
-3. Replace example code, generated resources, artwork, and this README.
-4. Refresh Gradle; build and test both loaders, including dedicated servers.
+1. Install the JDK specified by `java_version` in `gradle.properties`.
+2. Open the repository root in IntelliJ IDEA as a Gradle project and use the project Wrapper.
+3. Follow the [mod setup guide](DEVELOPMENT.md#1-create-a-mod).
+4. Run `./gradlew clean build` (`.\gradlew.bat clean build` on Windows).
+5. Test both loaders, including dedicated servers.
 
-Follow the complete [setup checklist](DEVELOPMENT.md#create-a-mod) before using the template for a new mod.
+## Modules
 
-## Projects
+| Module        | Responsibility                                                      |
+|---------------|---------------------------------------------------------------------|
+| `common`      | Shared code, data definitions, and loader-neutral Java dependencies |
+| `fabric`      | Fabric integration, client setup, and data generation               |
+| `neoforge`    | NeoForge integration, client setup, and data generation             |
+| `conventions` | Included build providing shared Gradle convention plugins           |
 
-| Project       | Contents                                                 |
-|---------------|----------------------------------------------------------|
-| `common`      | Shared code and separate client-only sources             |
-| `fabric`      | Fabric entrypoints, integrations, and data generation    |
-| `neoforge`    | NeoForge integration, configuration, and data generation |
-| `build-logic` | Shared Gradle conventions                                |
+`conventions` is a Gradle included build, not a mod runtime module.
 
-## Guides
-
-- **[Development](DEVELOPMENT.md):** setup, everyday Git workflow, tests, branch synchronization, and code conventions.
-- **[Releasing](RELEASING.md):** version numbers, tags, JARs, verification, and GitHub Releases.
+The repository, Gradle root project, and README heading identify the template project as `multiloader`.
+The starter Mod ID is `template`, with the display name `Template`; these identities are intentionally separate.
 
 ## Upstream
 
-Based on [Jaredlll08's MultiLoader Template](https://github.com/jaredlll08/MultiLoader-Template) and maintained independently.
-Not an official Fabric, NeoForge, or upstream MultiLoader Template project.
+Based on [Jaredlll08's MultiLoader Template](https://github.com/jaredlll08/MultiLoader-Template), maintained independently.
+This is not an official Fabric, NeoForge, or upstream template project.
 
 ## License
 
-This template uses [CC0 1.0 Universal](LICENSE).
-Mods created from it may use a different license; update the mod metadata and documentation accordingly.
+The template's original content is dedicated under [CC0 1.0 Universal](LICENSE).
+Derived projects may license their own contributions separately;
+preserve the terms and notices that apply to inherited and third-party content.

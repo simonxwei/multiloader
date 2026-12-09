@@ -7,31 +7,33 @@ plugins {
 group = mod_group_id
 version = "${mod_version}+mc${minecraft_version}"
 
+def localMavenRepository = System.getenv('local_maven_url') ?: layout.projectDirectory.dir('../repo').asFile
+
 base {
     archivesName = "${mod_id}-${project.name}"
 }
 
-repositories {
-    exclusiveContent {
-        forRepository {
-            maven {
-                name = 'Fabric'
-                url = uri('https://maven.fabricmc.net/')
-            }
-        }
+def fabricRepository = repositories.maven {
+    name = 'Fabric'
+    url = uri('https://maven.fabricmc.net/')
+}
 
-        filter {
-            includeGroupAndSubgroups('net.fabricmc')
-        }
+repositories.exclusiveContent {
+    forRepositories(fabricRepository)
+    filter {
+        includeGroupAndSubgroups('net.fabricmc')
     }
+}
 
-    mavenCentral()
+repositories.mavenCentral()
+
+repositories.maven {
+    name = 'localMaven'
+    url = uri(localMavenRepository)
 }
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
-    sourceCompatibility = JavaVersion.toVersion(java_version)
-    targetCompatibility = JavaVersion.toVersion(java_version)
 
     withSourcesJar()
     withJavadocJar()
@@ -39,21 +41,22 @@ java {
 
 dependencies {
     compileOnly("net.fabricmc:sponge-mixin:${mixin_version}")
-    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixin_extras_version}"))
+    compileOnly("io.github.llamalad7:mixinextras-common:${mixin_extras_version}")
+    annotationProcessor("io.github.llamalad7:mixinextras-common:${mixin_extras_version}")
 }
 
-// Expand Mixin placeholders across main and client resource tasks.
-def commonResourceProperties = [
+// Expand Mixin placeholders in main and client resources.
+def mixinResourceProperties = [
         mod_package      : mod_package,
         mixin_min_version: mixin_min_version,
         java_version     : java_version
 ]
 
 tasks.withType(ProcessResources).configureEach {
-    inputs.properties commonResourceProperties
+    inputs.properties mixinResourceProperties
 
     filesMatching('**/*.mixins.json') {
-        expand commonResourceProperties
+        expand mixinResourceProperties
     }
 }
 
@@ -74,10 +77,10 @@ tasks.withType(Javadoc).configureEach {
 }
 
 tasks.withType(Jar).configureEach {
-    // Exclude Git placeholders from binary and source JARs.
+    // Exclude Git placeholders from generated JARs.
     exclude('**/.gitkeep')
 
-    from(rootProject.file('LICENSE')) {
+    from(layout.projectDirectory.file('../LICENSE').asFile) {
         rename { "${it}_${mod_name}" }
     }
 }
@@ -96,23 +99,23 @@ tasks.named('jar', Jar).configure {
     }
 }
 
-// Root publication tasks include common, Fabric, and NeoForge.
+// Publish each module's Java component and variants.
 publishing {
     publications {
-        register('mavenJava', MavenPublication) {
+        mavenJava(MavenPublication) {
             artifactId = base.archivesName.get()
             from components.java
         }
     }
 
     repositories {
-        // Publish to repo/ unless local_maven_url overrides the destination.
+        // Publish to repo/ unless local_maven_url overrides it.
         maven {
             name = 'local'
-            url = uri(System.getenv('local_maven_url') ?: rootProject.file('repo'))
+            url = uri(localMavenRepository)
         }
 
-        // Add remote Maven repositories here when needed.
+        // Add remote publication repositories here.
     }
 }
 

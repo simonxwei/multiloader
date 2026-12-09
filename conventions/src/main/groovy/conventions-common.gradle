@@ -1,0 +1,78 @@
+plugins {
+    id 'conventions-module'
+    id 'conventions-variants'
+    id 'conventions-dependencies'
+}
+
+def sourceSetContainer = extensions.getByType(SourceSetContainer)
+SourceSet clientSourceSet = sourceSetContainer.maybeCreate('client')
+
+// Let Common client code reference Common main classes.
+sourceSetContainer.named(SourceSet.MAIN_SOURCE_SET_NAME).configure { SourceSet mainSourceSet ->
+    clientSourceSet.compileClasspath = clientSourceSet.compileClasspath + mainSourceSet.output
+    clientSourceSet.runtimeClasspath = clientSourceSet.runtimeClasspath + mainSourceSet.output
+}
+
+// Keep the client source set aligned with the main source set dependencies.
+def extendClientConfiguration = { String clientName, String mainName ->
+    Configuration mainConfiguration = configurations.named(mainName).get()
+
+    configurations.named(clientName).configure { Configuration clientConfiguration ->
+        clientConfiguration.extendsFrom(mainConfiguration)
+    }
+}
+
+extendClientConfiguration('clientImplementation', 'implementation')
+extendClientConfiguration('clientCompileOnly', 'compileOnly')
+extendClientConfiguration('clientRuntimeOnly', 'runtimeOnly')
+extendClientConfiguration('clientAnnotationProcessor', 'annotationProcessor')
+
+// Expose Common sources and compiled client output to the loader projects.
+// Each consumable output needs a distinct attribute value for Gradle variant uniqueness.
+def commonOutputAttribute = Attribute.of('io.github.mcgradleconventions.common-output', String)
+
+def commonJava = configurations.create('commonJava') {
+    description = 'Common main Java sources for loader compilation.'
+    canBeDeclared = false
+    canBeResolved = false
+    canBeConsumed = true
+    attributes.attribute(commonOutputAttribute, 'main-sources')
+}
+
+def commonClientJava = configurations.create('commonClientJava') {
+    description = 'Common client Java sources for loader compilation.'
+    canBeDeclared = false
+    canBeResolved = false
+    canBeConsumed = true
+    attributes.attribute(commonOutputAttribute, 'client-sources')
+}
+
+def commonClientClasses = configurations.create('commonClientClasses') {
+    description = 'Compiled Common client output for loader compile classpaths.'
+    canBeDeclared = false
+    canBeResolved = false
+    canBeConsumed = true
+    attributes.attribute(commonOutputAttribute, 'client-classes')
+}
+
+artifacts.add(commonJava.name, file('src/main/java'))
+artifacts.add(commonClientJava.name, file('src/client/java'))
+
+// Use a task-produced JAR because the outgoing artifact must be file-backed.
+def commonClientClassesJar = tasks.register('commonClientClassesJar', Jar) { Jar jarTask ->
+    jarTask.archiveClassifier.set('client-classes')
+    jarTask.destinationDirectory.set(
+            layout.buildDirectory.dir('intermediates/commonClientClasses').get()
+    )
+    jarTask.from(clientSourceSet.output)
+}
+
+artifacts.add(
+        commonClientClasses.name,
+        commonClientClassesJar.flatMap { it.archiveFile }
+)
+
+// Keep the Common client source set independently compilable.
+tasks.named('build').configure {
+    dependsOn(tasks.named(clientSourceSet.classesTaskName))
+}

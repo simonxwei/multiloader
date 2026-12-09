@@ -1,0 +1,36 @@
+// Identify the loader represented by this project's outgoing and compilation variants.
+def loader = project.name
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+
+// Include plugin-specific configurations that participate in loader dependency resolution.
+def additionalConfigurations = [
+        common  : [],
+        fabric  : ['includeInternal', 'modCompileClasspath'],
+        neoforge: []
+]
+
+if (!additionalConfigurations.containsKey(loader)) {
+    throw new GradleException("Unsupported loader variant project: ${loader}")
+}
+
+def configureAttribute = { String configurationName ->
+    configurations.matching { it.name == configurationName }.configureEach {
+        attributes.attribute(loaderAttribute, loader)
+    }
+}
+
+(['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'] + additionalConfigurations[loader]).each(configureAttribute)
+
+// Keep source-set compile and runtime classpaths aligned with the owning loader.
+extensions.getByType(SourceSetContainer).configureEach { sourceSet ->
+    def classpathConfigurations = [
+            sourceSet.compileClasspathConfigurationName,
+            sourceSet.runtimeClasspathConfigurationName
+    ]
+
+    if (loader == 'neoforge') {
+        classpathConfigurations << sourceSet.getTaskName(null, 'jarJar')
+    }
+
+    classpathConfigurations.each(configureAttribute)
+}

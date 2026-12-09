@@ -1,0 +1,3 @@
+// NeoForge-specific dependencies; use localRuntime for optional local-only mods.
+dependencies {
+}

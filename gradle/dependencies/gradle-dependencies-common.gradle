@@ -1,0 +1,8 @@
+// Shared dependencies for Common code; applied independently by all three projects.
+dependencies {
+    // Dependencies exposed as part of the shared API.
+    // commonBundledApi 'group:artifact:version'
+
+    // Dependencies used internally by the shared implementation.
+    // commonBundledImplementation 'group:artifact:version'
+}

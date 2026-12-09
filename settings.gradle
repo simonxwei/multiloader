@@ -17,13 +17,13 @@ pluginManagement {
 }
 
 plugins {
-    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+    id 'org.gradle.toolchains.foojay-resolver-convention' version "${foojay_resolver_version}"
 }
 
-// Rename the project when creating a mod from this template.
+// Keep this name aligned with the repository and README heading when deriving a project.
 rootProject.name = 'multiloader'
 
-includeBuild('build-logic')
+includeBuild('conventions')
 include('common')
 include('fabric')
 include('neoforge')
