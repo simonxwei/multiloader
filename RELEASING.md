@@ -72,6 +72,7 @@ Run the checks from the repository root:
 Then:
 
 - [ ] Test Fabric and NeoForge clients.
+- [ ] If changes use authenticated Minecraft services, test both loader clients with `microsoft_login=true`.
 - [ ] Test Fabric and NeoForge dedicated servers.
 - [ ] Inspect generated data and confirm it is up to date.
 - [ ] Inspect both JARs under `fabric/build/libs/` and `neoforge/build/libs/`.

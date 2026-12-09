@@ -12,6 +12,7 @@ apply from: layout.projectDirectory.file('../gradle/dependencies/gradle-dependen
 apply from: layout.projectDirectory.file('../gradle/dependencies/gradle-dependencies-fabric.gradle').asFile
 
 String modId = providers.gradleProperty('mod_id').get()
+boolean microsoftLoginEnabled = providers.gradleProperty('microsoft_login').getOrElse('false').toBoolean()
 def commonDirectory = layout.projectDirectory.dir('../common')
 
 LoomGradleExtensionAPI loomExtension = extensions.getByType(LoomGradleExtensionAPI)
@@ -28,7 +29,18 @@ modSettings.sourceSet(mainSourceSet)
 modSettings.sourceSet(clientSourceSet)
 
 RunConfiguration clientRun = loomExtension.runConfigs.maybeCreate('client')
-clientRun.programArguments.addAll(['--username', providers.gradleProperty('username').get()])
+clientRun.preferGradleTask.set(true)
+clientRun.task { runTask ->
+    runTask.microsoftAuthenticationEnabled.set(microsoftLoginEnabled)
+    if (microsoftLoginEnabled) {
+        // Loom validates stored credentials and prompts for login when needed.
+        runTask.dependsOn('microsoftLogin')
+    }
+}
+if (!microsoftLoginEnabled) {
+    clientRun.programArguments.addAll(['--username', providers.gradleProperty('username').get()])
+    clientRun.programArguments.add('--offlineDeveloperMode')
+}
 
 fabricApi {
     configureDataGeneration {

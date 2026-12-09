@@ -11,6 +11,7 @@ apply from: layout.projectDirectory.file('../gradle/dependencies/gradle-dependen
 apply from: layout.projectDirectory.file('../gradle/dependencies/gradle-dependencies-neoforge.gradle').asFile
 
 String modId = providers.gradleProperty('mod_id').get()
+boolean microsoftLoginEnabled = providers.gradleProperty('microsoft_login').getOrElse('false').toBoolean()
 def commonDirectory = layout.projectDirectory.dir('../common')
 
 SourceSetContainer sourceSetContainer = extensions.getByType(SourceSetContainer)
@@ -38,8 +39,11 @@ neoForgeExtension.runs.configureEach { RunModel run ->
 
 RunModel clientRun = neoForgeExtension.runs.maybeCreate('client')
 clientRun.client()
+clientRun.devLogin = microsoftLoginEnabled
 clientRun.systemProperty('terminal.jline', 'true')
-clientRun.programArguments.addAll(['--username', providers.gradleProperty('username').get()])
+if (!microsoftLoginEnabled) {
+    clientRun.programArguments.addAll(['--username', providers.gradleProperty('username').get()])
+}
 clientRun.systemProperty('neoforge.enabledGameTestNamespaces', modId)
 
 RunModel serverRun = neoForgeExtension.runs.maybeCreate('server')

@@ -179,25 +179,25 @@ Use these configurations for optional Mods that should be available in local gam
 
 ## 5. Gradle Files
 
-| File                                                          | Change it when                                                                                 |
-|---------------------------------------------------------------|------------------------------------------------------------------------------------------------|
-| `settings.gradle`                                             | Changing plugin repositories, the included build, subprojects, or the Gradle root project name |
-| Root `build.gradle`                                           | Changing Gradle plugin declarations or Wrapper task settings                                   |
-| `gradle.properties`                                           | Changing Gradle settings, Minecraft, Java, loader, Mixin, Mod versions, or metadata            |
-| `gradle/wrapper/gradle-wrapper.properties`                    | Changing the Gradle Wrapper version                                                            |
-| `conventions/build.gradle`                                    | Changing the included build's Gradle plugin setup                                              |
-| `conventions/src/main/groovy/conventions-module.gradle`       | Changing shared Java, repositories, compilation, resources, JARs, or Maven publication         |
-| `conventions/src/main/groovy/conventions-dependencies.gradle` | Changing shared dependency configurations or API / implementation mapping                      |
-| `conventions/src/main/groovy/conventions-common.gradle`       | Changing Common source sets or outgoing source and client-class variants                       |
-| `conventions/src/main/groovy/conventions-loader.gradle`       | Changing Common source/resource integration or shared dependency packaging                     |
-| `conventions/src/main/groovy/conventions-variants.gradle`     | Changing loader and source-set variant attributes                                              |
-| `gradle/dependencies/gradle-dependencies-common.gradle`       | Adding or changing shared Mod dependencies                                                     |
-| `gradle/dependencies/gradle-dependencies-fabric.gradle`       | Adding or changing Fabric-only dependencies                                                    |
-| `gradle/dependencies/gradle-dependencies-neoforge.gradle`     | Adding or changing NeoForge-only dependencies                                                  |
-| `common/build.gradle`                                         | Changing NeoForm validation or Common-specific setup                                           |
-| `fabric/build.gradle`                                         | Changing Fabric runs, datagen, metadata, or platform setup                                     |
-| `neoforge/build.gradle`                                       | Changing NeoForge runs, datagen, metadata, or platform setup                                   |
-| `.github/workflows/build.yml`                                 | Changing CI validation, builds, publication checks, or artifact uploads                        |
+| File                                                          | Change it when                                                                                             |
+|---------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| `settings.gradle`                                             | Changing plugin repositories, the included build, subprojects, or the Gradle root project name             |
+| Root `build.gradle`                                           | Changing Gradle plugin declarations or Wrapper task settings                                               |
+| `gradle.properties`                                           | Changing Gradle settings, Minecraft, Java, loader, Mixin, Mod versions, metadata, or client authentication |
+| `gradle/wrapper/gradle-wrapper.properties`                    | Changing the Gradle Wrapper version                                                                        |
+| `conventions/build.gradle`                                    | Changing the included build's Gradle plugin setup                                                          |
+| `conventions/src/main/groovy/conventions-module.gradle`       | Changing shared Java, repositories, compilation, resources, JARs, or Maven publication                     |
+| `conventions/src/main/groovy/conventions-dependencies.gradle` | Changing shared dependency configurations or API / implementation mapping                                  |
+| `conventions/src/main/groovy/conventions-common.gradle`       | Changing Common source sets or outgoing source and client-class variants                                   |
+| `conventions/src/main/groovy/conventions-loader.gradle`       | Changing Common source/resource integration or shared dependency packaging                                 |
+| `conventions/src/main/groovy/conventions-variants.gradle`     | Changing loader and source-set variant attributes                                                          |
+| `gradle/dependencies/gradle-dependencies-common.gradle`       | Adding or changing shared Mod dependencies                                                                 |
+| `gradle/dependencies/gradle-dependencies-fabric.gradle`       | Adding or changing Fabric-only dependencies                                                                |
+| `gradle/dependencies/gradle-dependencies-neoforge.gradle`     | Adding or changing NeoForge-only dependencies                                                              |
+| `common/build.gradle`                                         | Changing NeoForm validation or Common-specific setup                                                       |
+| `fabric/build.gradle`                                         | Changing Fabric runs, datagen, metadata, or platform setup                                                 |
+| `neoforge/build.gradle`                                       | Changing NeoForge runs, datagen, metadata, or platform setup                                               |
+| `.github/workflows/build.yml`                                 | Changing CI validation, builds, publication checks, or artifact uploads                                    |
 
 Keep the variant attributes configured by `conventions-variants.gradle` and `conventions-common.gradle`.
 The Common outgoing source and client-class variants use distinct `common-output` values; do not remove or duplicate these attributes.
@@ -226,6 +226,22 @@ Confirm startup and clean shutdown; single-player does not replace a dedicated-s
 
 After changing dependencies, inspect both loader JARs under `<module>/build/libs/` and confirm the expected nested libraries are present.
 After changing data providers, inspect generated resources.
+
+### Microsoft account login
+
+`microsoft_login` in the root `gradle.properties` controls client development runs.
+
+| Value             | Fabric                                           | NeoForge                           |
+|-------------------|--------------------------------------------------|------------------------------------|
+| `false` (default) | Offline mode (`--offlineDeveloperMode`)          | DevLogin disabled                  |
+| `true`            | Loom Microsoft authentication (`microsoftLogin`) | ModDevGradle DevLogin (`devLogin`) |
+
+When enabled, start the client run and follow the device-code prompt in the Gradle console.
+Open <https://www.microsoft.com/link> and sign in with the Microsoft account that owns Minecraft: Java Edition.
+Each loader uses a separate credential store, so first-time authentication is required once per loader.
+
+This setting affects client runs only, not server or data-generation runs. Credentials are not packaged with the Mod.
+Loom's cache is encrypted; DevLogin tokens are stored in plain text under `~/.devlogin/`. Do not share or commit this directory.
 
 ### Publish locally
 
