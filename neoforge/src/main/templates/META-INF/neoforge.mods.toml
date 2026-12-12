@@ -13,6 +13,7 @@ credits="${mod_credits}"
 displayURL="${mod_homepage}"
 iconFile="${mod_icon}"
 bannerFile="${mod_banner}"
+iconBlur=${mod_icon_blur}
 description='''
 ${mod_description}
 '''
