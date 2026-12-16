@@ -12,7 +12,7 @@ public final class TemplateModCommonClient {
 
     public static void bootstrap() {
         TemplateConstants.LOGGER.info(
-                "Initializing '{}' client on '{}' ('{}').",
+                "Bootstrapping '{}' client on '{}' ('{}').",
                 TemplateConstants.MOD_NAME,
                 TemplateLoaderServices.HELPER.getLoaderName(),
                 TemplateLoaderServices.HELPER.getEnvironmentName()
