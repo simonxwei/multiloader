@@ -1,6 +1,6 @@
 package io.github.simonxwei.template;
 
-import io.github.simonxwei.template.platform.TemplateServices;
+import io.github.simonxwei.template.loader.TemplateLoaderServices;
 
 /**
  * @see net.minecraft.server.Bootstrap
@@ -10,12 +10,12 @@ public final class TemplateModCommon {
 
     private TemplateModCommon() {}
 
-    public static void init() {
+    public static void bootstrap() {
         TemplateConstants.LOGGER.info(
-                "TemplateModCommon#init(): initializing '{}' on '{}' ('{}')",
+                "Initializing '{}' on '{}' ('{}').",
                 TemplateConstants.MOD_NAME,
-                TemplateServices.PLATFORM.template$getPlatformName(),
-                TemplateServices.PLATFORM.template$getEnvironmentName()
+                TemplateLoaderServices.HELPER.getLoaderName(),
+                TemplateLoaderServices.HELPER.getEnvironmentName()
         );
     }
 }

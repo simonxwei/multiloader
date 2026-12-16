@@ -14,7 +14,7 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 public final class TemplateModClient {
 
     public TemplateModClient(final ModContainer container) {
-        TemplateModCommonClient.init();
+        TemplateModCommonClient.bootstrap();
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
     }
 }

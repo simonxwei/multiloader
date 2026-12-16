@@ -14,7 +14,7 @@ import net.neoforged.fml.config.ModConfig;
 public final class TemplateMod {
 
     public TemplateMod(final IEventBus modEventBus, final ModContainer modContainer) {
-        TemplateModCommon.init();
+        TemplateModCommon.bootstrap();
         modContainer.registerConfig(ModConfig.Type.LOCAL, TemplateConfig.SPEC);
     }
 }

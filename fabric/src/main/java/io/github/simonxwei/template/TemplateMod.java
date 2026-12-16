@@ -10,6 +10,6 @@ public final class TemplateMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        TemplateModCommon.init();
+        TemplateModCommon.bootstrap();
     }
 }

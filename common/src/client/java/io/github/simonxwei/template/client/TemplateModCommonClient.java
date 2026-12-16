@@ -1,8 +1,7 @@
 package io.github.simonxwei.template.client;
 
 import io.github.simonxwei.template.TemplateConstants;
-import io.github.simonxwei.template.platform.TemplateServices;
-import net.minecraft.client.Minecraft;
+import io.github.simonxwei.template.loader.TemplateLoaderServices;
 
 /**
  * @see net.minecraft.client.ClientBootstrap
@@ -11,16 +10,12 @@ public final class TemplateModCommonClient {
 
     private TemplateModCommonClient() {}
 
-    public static void init() {
+    public static void bootstrap() {
         TemplateConstants.LOGGER.info(
-                "TemplateModCommonClient#init(): initializing '{}' client on '{}' ('{}')",
+                "Initializing '{}' client on '{}' ('{}').",
                 TemplateConstants.MOD_NAME,
-                TemplateServices.PLATFORM.template$getPlatformName(),
-                TemplateServices.PLATFORM.template$getEnvironmentName()
-        );
-
-        TemplateConstants.LOGGER.debug(
-                "TemplateModCommonClient#init(): shared client links against '{}'", Minecraft.class.getName()
+                TemplateLoaderServices.HELPER.getLoaderName(),
+                TemplateLoaderServices.HELPER.getEnvironmentName()
         );
     }
 }

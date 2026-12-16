@@ -12,6 +12,6 @@ public final class TemplateModClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        TemplateModCommonClient.init();
+        TemplateModCommonClient.bootstrap();
     }
 }
