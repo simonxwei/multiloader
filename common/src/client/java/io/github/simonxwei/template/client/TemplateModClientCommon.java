@@ -6,9 +6,9 @@ import io.github.simonxwei.template.loader.TemplateLoaderServices;
 /**
  * @see net.minecraft.client.ClientBootstrap
  */
-public final class TemplateModCommonClient {
+public final class TemplateModClientCommon {
 
-    private TemplateModCommonClient() {}
+    private TemplateModClientCommon() {}
 
     public static void bootstrap() {
         TemplateConstants.LOGGER.info(
