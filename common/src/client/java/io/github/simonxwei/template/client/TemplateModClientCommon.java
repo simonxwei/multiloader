@@ -4,7 +4,11 @@ import io.github.simonxwei.template.TemplateConstants;
 import io.github.simonxwei.template.loader.TemplateLoaderServices;
 
 /**
+ * @see net.minecraft.client.main.Main
+ * @see net.minecraft.client.data.Main
  * @see net.minecraft.client.ClientBootstrap
+ * @see net.minecraft.client.core.registries.BuiltInClientRegistries
+ * @see net.minecraft.client.gui.screens.MenuScreens
  */
 public final class TemplateModClientCommon {
 

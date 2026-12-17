@@ -8,7 +8,11 @@ import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
 /**
+ * @see net.minecraft.client.main.Main
+ * @see net.minecraft.client.data.Main
  * @see net.minecraft.client.ClientBootstrap
+ * @see net.minecraft.client.core.registries.BuiltInClientRegistries
+ * @see net.minecraft.client.gui.screens.MenuScreens
  */
 @Mod(value = TemplateConstants.MOD_ID, dist = Dist.CLIENT)
 public final class TemplateModClient {

@@ -3,6 +3,8 @@ package io.github.simonxwei.template;
 import io.github.simonxwei.template.loader.TemplateLoaderServices;
 
 /**
+ * @see net.minecraft.server.Main
+ * @see net.minecraft.data.Main
  * @see net.minecraft.server.Bootstrap
  * @see net.minecraft.core.registries.BuiltInRegistries
  */

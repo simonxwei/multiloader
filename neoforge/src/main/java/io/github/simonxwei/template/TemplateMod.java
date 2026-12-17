@@ -7,6 +7,8 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 
 /**
+ * @see net.minecraft.server.Main
+ * @see net.minecraft.data.Main
  * @see net.minecraft.server.Bootstrap
  * @see net.minecraft.core.registries.BuiltInRegistries
  */
