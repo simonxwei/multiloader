@@ -31,12 +31,6 @@ Configuration commonBundledImplementation = configurations.named('commonBundledI
 
 // Dependencies
 dependencies {
-    compileOnly(project(path: ':common')) {
-        attributes {
-            attribute(Attribute.of('io.github.mcgradleconventions.loader', String), 'common')
-        }
-    }
-
     add(commonJavaDependencies.name, project(path: ':common', configuration: 'commonJava'))
 }
 

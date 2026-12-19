@@ -17,14 +17,11 @@ sourceSetContainer.named(SourceSet.MAIN_SOURCE_SET_NAME).configure { SourceSet m
 }
 
 // Common Java Variant
-def commonOutputAttribute = Attribute.of('io.github.mcgradleconventions.common-output', String)
-
 def commonJava = configurations.create('commonJava') {
     description = 'Common Main Java sources for Loader compilation.'
     canBeDeclared = false
     canBeResolved = false
     canBeConsumed = true
-    attributes.attribute(commonOutputAttribute, 'main-sources')
 }
 
 artifacts.add(commonJava.name, layout.projectDirectory.dir('src/main/java'))
