@@ -1,14 +1,15 @@
+// Plugin Management
 pluginManagement {
     repositories {
         gradlePluginPortal()
         mavenCentral()
+        def fabricRepository = maven {
+            name = 'Fabric'
+            url = uri('https://maven.fabricmc.net/')
+        }
+
         exclusiveContent {
-            forRepository {
-                maven {
-                    name = 'Fabric'
-                    url = uri('https://maven.fabricmc.net/')
-                }
-            }
+            forRepositories(fabricRepository)
             filter {
                 includeGroupAndSubgroups('net.fabricmc')
             }
@@ -16,11 +17,12 @@ pluginManagement {
     }
 }
 
+// Settings Plugins
 plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version "${foojay_resolver_version}"
 }
 
-// Keep this name aligned with the repository and README heading when deriving a project.
+// Project Structure
 rootProject.name = 'multiloader'
 
 includeBuild('conventions')

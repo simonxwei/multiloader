@@ -1,17 +1,34 @@
+// Plugins
 plugins {
     id 'java-library'
     id 'maven-publish'
     id 'idea'
 }
 
-group = mod_group_id
-version = "${mod_version}+mc${minecraft_version}"
+// Gradle Properties
+String javaVersion = providers.gradleProperty('java_version').get()
+String minecraftVersion = providers.gradleProperty('minecraft_version').get()
+String mixinVersion = providers.gradleProperty('mixin_version').get()
+String mixinMinVersion = providers.gradleProperty('mixin_min_version').get()
+String mixinExtrasVersion = providers.gradleProperty('mixin_extras_version').get()
 
-def localMavenRepository = System.getenv('local_maven_url') ?: layout.projectDirectory.dir('../repo').asFile
+String modID = providers.gradleProperty('mod_id').get()
+String modName = providers.gradleProperty('mod_name').get()
+String modVersion = providers.gradleProperty('mod_version').get()
+String modAuthor = providers.gradleProperty('mod_author').get()
+String modGroupID = providers.gradleProperty('mod_group_id').get()
+String modPackage = providers.gradleProperty('mod_package').get()
+
+// Project Identity
+project.group = modGroupID
+project.version = "${modVersion}+mc${minecraftVersion}"
 
 base {
-    archivesName = "${mod_id}-${project.name}"
+    archivesName = "${modID}-${project.name}"
 }
+
+// Repositories
+def localMavenRepository = System.getenv('local_maven_url') ?: layout.projectDirectory.dir('../repo').asFile
 
 def fabricRepository = repositories.maven {
     name = 'Fabric'
@@ -32,43 +49,43 @@ repositories.maven {
     url = uri(localMavenRepository)
 }
 
-java {
-    toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+// Dependencies
+dependencies {
+    compileOnly("net.fabricmc:sponge-mixin:${mixinVersion}")
+    compileOnly("io.github.llamalad7:mixinextras-common:${mixinExtrasVersion}")
+    annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinExtrasVersion}")
+}
 
+// Java Configuration
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(javaVersion as int)
     withSourcesJar()
     withJavadocJar()
 }
 
-dependencies {
-    compileOnly("net.fabricmc:sponge-mixin:${mixin_version}")
-    compileOnly("io.github.llamalad7:mixinextras-common:${mixin_extras_version}")
-    annotationProcessor("io.github.llamalad7:mixinextras-common:${mixin_extras_version}")
+// Compilation
+tasks.withType(JavaCompile).configureEach {
+    options.release = javaVersion as int
+    options.encoding = 'UTF-8'
 }
 
-// Expand Mixin placeholders in main and client resources.
+// Resource Processing
 def mixinResourceProperties = [
-        mod_package      : mod_package,
-        mixin_min_version: mixin_min_version,
-        java_version     : java_version
+        mod_package       : modPackage,
+        mixin_min_version : mixinMinVersion,
+        java_version      : javaVersion
 ]
 
 tasks.withType(ProcessResources).configureEach {
     inputs.properties mixinResourceProperties
-
     filesMatching('**/*.mixins.json') {
         expand mixinResourceProperties
     }
 }
 
-tasks.withType(JavaCompile).configureEach {
-    options.release = java_version as int
-    options.encoding = 'UTF-8'
-}
-
+// Documentation
 tasks.withType(Javadoc).configureEach {
-    // Exclude Git placeholders from generated Javadoc.
     exclude('**/.gitkeep')
-
     options.encoding = 'UTF-8'
     options.docEncoding = 'UTF-8'
     options.charSet = 'UTF-8'
@@ -76,30 +93,29 @@ tasks.withType(Javadoc).configureEach {
     options.addBooleanOption('Xdoclint:all,-missing', true)
 }
 
+// Packaging
 tasks.withType(Jar).configureEach {
-    // Exclude Git placeholders from generated JARs.
     exclude('**/.gitkeep')
-
     from(layout.projectDirectory.file('../LICENSE').asFile) {
-        rename { "${it}_${mod_name}" }
+        rename { "${it}_${modName}" }
     }
 }
 
 tasks.named('jar', Jar).configure {
     manifest {
         attributes([
-                'Specification-Title'   : mod_name,
-                'Specification-Vendor'  : mod_author,
+                'Specification-Title'   : modName,
+                'Specification-Vendor'  : modAuthor,
                 'Specification-Version' : project.version,
                 'Implementation-Title'  : project.name,
                 'Implementation-Version': project.version,
-                'Implementation-Vendor' : mod_author,
-                'Built-On-Minecraft'    : minecraft_version
+                'Implementation-Vendor' : modAuthor,
+                'Built-On-Minecraft'    : minecraftVersion
         ])
     }
 }
 
-// Publish each module's Java component and variants.
+// Publishing
 publishing {
     publications {
         mavenJava(MavenPublication) {
@@ -109,17 +125,14 @@ publishing {
     }
 
     repositories {
-        // Publish to repo/ unless local_maven_url overrides it.
         maven {
             name = 'local'
             url = uri(localMavenRepository)
         }
-
-        // Add remote publication repositories here.
     }
 }
 
-// Download dependency sources and Javadoc for IDE navigation.
+// IDE
 idea {
     module {
         downloadSources = true

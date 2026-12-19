@@ -1,6 +1,5 @@
-package io.github.simonxwei.template.client;
+package io.github.simonxwei.template;
 
-import io.github.simonxwei.template.TemplateConstants;
 import io.github.simonxwei.template.data.lang.FabricENUSLanguageProvider;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;

@@ -20,23 +20,15 @@
             "${mod_package}.TemplateMod"
         ],
         "client": [
-            "${mod_package}.client.TemplateModClient"
+            "${mod_package}.TemplateModClient"
         ],
         "fabric-datagen": [
-            "${mod_package}.client.TemplateModDataGenerator"
+            "${mod_package}.TemplateModDataGenerator"
         ]
     },
     "mixins": [
         "${mod_id}.mixins.json",
-        "${mod_id}.fabric.mixins.json",
-        {
-            "config": "${mod_id}.client.mixins.json",
-            "environment": "client"
-        },
-        {
-            "config": "${mod_id}.fabric.client.mixins.json",
-            "environment": "client"
-        }
+        "${mod_id}.fabric.mixins.json"
     ],
     "depends": {
         "fabricloader": ">=${fabric_loader_version}",

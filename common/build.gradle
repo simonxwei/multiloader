@@ -1,18 +1,27 @@
 import net.neoforged.moddevgradle.dsl.NeoForgeExtension
 
+// Plugins
 plugins {
     id 'conventions-common'
     id 'net.neoforged.moddev'
 }
 
-// Apply shared dependency declarations in this project's own configuration model.
+// Gradle Properties
+String neoFormVersion = providers.gradleProperty('neoforge_neoform_version').get()
+String accessTransformersPath = providers.gradleProperty('neoforge_accessTransformers').get()
+
+// References
+NeoForgeExtension neoForgeExtension = extensions.getByType(NeoForgeExtension)
+SourceSetContainer sourceSetContainer = extensions.getByType(SourceSetContainer)
+SourceSet mainSourceSet = sourceSetContainer.named(SourceSet.MAIN_SOURCE_SET_NAME).get()
+
+// Dependencies
 apply from: layout.projectDirectory.file('../gradle/dependencies/gradle-dependencies-common.gradle').asFile
 
-NeoForgeExtension neoForgeExtension = extensions.getByType(NeoForgeExtension)
-SourceSet clientSourceSet = extensions.getByType(SourceSetContainer).named('client').get()
+// NeoForm Configuration
+neoForgeExtension.setNeoFormVersion(neoFormVersion)
+neoForgeExtension.addModdingDependenciesTo(mainSourceSet)
 
-// Use NeoForm to compile shared code against vanilla Minecraft.
-neoForgeExtension.setNeoFormVersion(providers.gradleProperty('neoforge_neoform_version').get())
-neoForgeExtension.addModdingDependenciesTo(clientSourceSet)
+// Access Transformer Configuration
 neoForgeExtension.validateAccessTransformers.set(true)
-neoForgeExtension.accessTransformers.from(file('src/main/resources/META-INF/accesstransformer.cfg'))
+neoForgeExtension.accessTransformers.from(layout.projectDirectory.file(accessTransformersPath))

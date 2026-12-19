@@ -1,4 +1,4 @@
-package io.github.simonxwei.template.client;
+package io.github.simonxwei.template;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;

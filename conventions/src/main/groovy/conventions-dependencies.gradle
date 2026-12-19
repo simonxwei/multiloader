@@ -1,4 +1,4 @@
-// Create the shared dependency configurations in the current project.
+// Configurations
 def commonBundledApi = configurations.create('commonBundledApi') {
     canBeDeclared = true
     canBeResolved = false
@@ -11,6 +11,7 @@ def commonBundledImplementation = configurations.create('commonBundledImplementa
     canBeConsumed = false
 }
 
+// Dependency Configuration
 configurations.named('api').configure { Configuration apiConfiguration ->
     apiConfiguration.extendsFrom(commonBundledApi)
 }
@@ -19,7 +20,6 @@ configurations.named('implementation').configure { Configuration implementationC
     implementationConfiguration.extendsFrom(commonBundledImplementation)
 }
 
-// Keep embedded dependencies direct; add required runtime libraries explicitly.
 [commonBundledApi, commonBundledImplementation].each { Configuration configuration ->
     configuration.dependencies.configureEach { dependency ->
         if (dependency instanceof ModuleDependency) {

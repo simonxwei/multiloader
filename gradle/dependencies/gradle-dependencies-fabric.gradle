@@ -1,7 +1,9 @@
 // Fabric-specific dependencies; use modLocalRuntime for optional local-only mods.
 dependencies {
+    // Minecraft and Fabric Loader provide the platform's compile/runtime environment.
     minecraft "com.mojang:minecraft:${minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
 
+    // Fabric API provides the mod-facing Fabric API modules.
     implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
 }

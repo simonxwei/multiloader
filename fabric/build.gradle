@@ -2,88 +2,89 @@ import net.fabricmc.loom.api.LoomGradleExtensionAPI
 import net.fabricmc.loom.api.ModSettings
 import net.fabricmc.loom.api.RunConfiguration
 
+// Plugins
 plugins {
     id 'conventions-loader'
     id 'net.fabricmc.fabric-loom'
 }
 
-// Apply shared dependency declarations in this project's own configuration model.
+// Gradle Properties
+String generatedResourcesDirectory = providers.gradleProperty('generated_resources_dir').get()
+boolean microsoftLoginEnabled = providers.gradleProperty('microsoft_login').getOrElse('false').toBoolean()
+String username = providers.gradleProperty('username').get()
+
+String modID = providers.gradleProperty('mod_id').get()
+String modName = providers.gradleProperty('mod_name').get()
+String modVersion = providers.gradleProperty('mod_version').get()
+String modLicense = providers.gradleProperty('mod_license').get()
+String modAuthor = providers.gradleProperty('mod_author').get()
+String modDescription = providers.gradleProperty('mod_description').get()
+String modHomepage = providers.gradleProperty('mod_homepage').get()
+String modSources = providers.gradleProperty('mod_sources').get()
+String modIssues = providers.gradleProperty('mod_issues').get()
+String modPackage = providers.gradleProperty('mod_package').get()
+
+// References
+def commonDirectory = layout.projectDirectory.dir('../common')
+LoomGradleExtensionAPI loomExtension = extensions.getByType(LoomGradleExtensionAPI)
+SourceSetContainer sourceSetContainer = extensions.getByType(SourceSetContainer)
+SourceSet mainSourceSet = sourceSetContainer.named(SourceSet.MAIN_SOURCE_SET_NAME).get()
+
+// Dependencies
 apply from: layout.projectDirectory.file('../gradle/dependencies/gradle-dependencies-common.gradle').asFile
 apply from: layout.projectDirectory.file('../gradle/dependencies/gradle-dependencies-fabric.gradle').asFile
 
-String modId = providers.gradleProperty('mod_id').get()
-boolean microsoftLoginEnabled = providers.gradleProperty('microsoft_login').getOrElse('false').toBoolean()
-def commonDirectory = layout.projectDirectory.dir('../common')
+// Fabric Configuration
+loomExtension.accessWidenerPath.set(commonDirectory.file(providers.gradleProperty('fabric_accessWidener').get()).asFile)
 
-LoomGradleExtensionAPI loomExtension = extensions.getByType(LoomGradleExtensionAPI)
-loomExtension.splitEnvironmentSourceSets()
-
-SourceSetContainer sourceSetContainer = extensions.getByType(SourceSetContainer)
-SourceSet mainSourceSet = sourceSetContainer.named(SourceSet.MAIN_SOURCE_SET_NAME).get()
-SourceSet clientSourceSet = sourceSetContainer.named('client').get()
-
-loomExtension.accessWidenerPath.set(commonDirectory.file("src/main/resources/${modId}.classtweaker").asFile)
-
-ModSettings modSettings = loomExtension.mods.maybeCreate(modId)
+ModSettings modSettings = loomExtension.mods.maybeCreate(modID)
 modSettings.sourceSet(mainSourceSet)
-modSettings.sourceSet(clientSourceSet)
 
+// Data Generation
+fabricApi {
+    configureDataGeneration {
+        client = true
+        outputDirectory = file(generatedResourcesDirectory)
+    }
+}
+
+// Development Runs
 RunConfiguration clientRun = loomExtension.runConfigs.maybeCreate('client')
 clientRun.preferGradleTask.set(true)
 clientRun.task { runTask ->
     runTask.microsoftAuthenticationEnabled.set(microsoftLoginEnabled)
     if (microsoftLoginEnabled) {
-        // Loom validates stored credentials and prompts for login when needed.
         runTask.dependsOn('microsoftLogin')
     }
 }
+
 if (!microsoftLoginEnabled) {
-    clientRun.programArguments.addAll(['--username', providers.gradleProperty('username').get()])
+    clientRun.programArguments.addAll(['--username', username])
     clientRun.programArguments.add('--offlineDeveloperMode')
 }
 
-fabricApi {
-    configureDataGeneration {
-        client = true
-    }
-}
-
-
-processResources {
+// Metadata Generation
+tasks.named('processResources', ProcessResources).configure {
     def replaceProperties = [
-            mod_id               : modId,
-            mod_package          : mod_package,
-            mod_version          : mod_version,
-            mod_name             : mod_name,
-            mod_description      : mod_description.replace('\n', '\\n'),
-            mod_author           : mod_author,
-            mod_homepage         : mod_homepage,
-            mod_sources          : mod_sources,
-            mod_issues           : mod_issues,
-            mod_license          : mod_license,
-            mod_icon             : mod_icon,
-            minecraft_version    : minecraft_version,
-            java_version         : java_version,
-            fabric_loader_version: fabric_loader_version
+            java_version            : providers.gradleProperty('java_version').get(),
+            minecraft_version       : providers.gradleProperty('minecraft_version').get(),
+            fabric_loader_version   : providers.gradleProperty('fabric_loader_version').get(),
+            mod_id                  : modID,
+            mod_name                : modName,
+            mod_version             : modVersion,
+            mod_license             : modLicense,
+            mod_author              : modAuthor,
+            mod_description         : modDescription.replace('\n', '\\n'),
+            mod_homepage            : modHomepage,
+            mod_sources             : modSources,
+            mod_issues              : modIssues,
+            mod_icon                : providers.gradleProperty('mod_icon').get(),
+            mod_package             : modPackage
     ]
 
-    inputs.properties replaceProperties
+    inputs.properties(replaceProperties)
 
     filesMatching('fabric.mod.json') {
-        expand replaceProperties
+        expand(replaceProperties)
     }
-}
-
-// Compile shared client sources separately to preserve physical-side isolation.
-tasks.named('compileClientJava', JavaCompile).configure {
-    source(configurations.commonClientJava)
-}
-
-tasks.named('processClientResources', ProcessResources).configure {
-    from(commonDirectory.dir('src/client/resources'))
-}
-
-tasks.named('javadoc', Javadoc).configure {
-    source(configurations.commonClientJava)
-    classpath += clientSourceSet.compileClasspath
 }
