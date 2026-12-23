@@ -12,15 +12,21 @@ String accessTransformersPath = providers.gradleProperty('neoforge_accessTransfo
 
 // References
 NeoForgeExtension neoForgeExtension = extensions.getByType(NeoForgeExtension)
-SourceSetContainer sourceSetContainer = extensions.getByType(SourceSetContainer)
-SourceSet mainSourceSet = sourceSetContainer.named(SourceSet.MAIN_SOURCE_SET_NAME).get()
 
 // Dependencies
 apply from: layout.projectDirectory.file('../gradle/dependencies/gradle-dependencies-common.gradle').asFile
 
+// Data Generation
+String taskGroup = 'multiloader'
+
+tasks.register('runData') {
+    group = taskGroup
+    description = 'Runs the loader data generators.'
+    dependsOn(':fabric:runDatagen', ':neoforge:runData')
+}
+
 // NeoForm Configuration
 neoForgeExtension.setNeoFormVersion(neoFormVersion)
-neoForgeExtension.addModdingDependenciesTo(mainSourceSet)
 
 // Access Transformer Configuration
 neoForgeExtension.validateAccessTransformers.set(true)
