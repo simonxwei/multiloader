@@ -1,6 +1,7 @@
 package io.github.simonxwei.template.client;
 
 import io.github.simonxwei.template.TemplateConstants;
+import io.github.simonxwei.template.assets.textures.BannerTexturesProvider;
 import io.github.simonxwei.template.data.lang.FabricENUSLanguageProvider;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -22,6 +23,9 @@ public final class TemplateModDataGenerator implements DataGeneratorEntrypoint {
     @Override
     public void onInitializeDataGenerator(final FabricDataGenerator fabricDataGenerator) {
         final FabricDataGenerator.Pack pack = fabricDataGenerator.createPack();
+        // data
         pack.addProvider(FabricENUSLanguageProvider::new);
+        // assets
+        pack.addProvider((FabricDataGenerator.Pack.Factory<BannerTexturesProvider>) BannerTexturesProvider::new);
     }
 }
