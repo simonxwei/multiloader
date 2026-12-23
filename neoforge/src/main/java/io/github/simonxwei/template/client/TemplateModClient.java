@@ -1,5 +1,6 @@
-package io.github.simonxwei.template;
+package io.github.simonxwei.template.client;
 
+import io.github.simonxwei.template.TemplateConstants;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
